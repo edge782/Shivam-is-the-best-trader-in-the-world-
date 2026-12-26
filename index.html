@@ -764,7 +764,7 @@ let lvOn=get('lv',true),lastDraw=null,gbOn=get('gb',true);
 function draw(full,v=live,a){
  const d=full.slice(-300),N=full.length-1;a??=analyze(d.slice(0,-1));
  clear(v);
- const view=v,n=d.length-1,{chart,cs,l9,l15,vs,bars=[],l9,l15,extra,lines}=v;
+ const view=v,n=d.length-1,{chart,cs,l9,l15,extra,lines}=v;
  const lv=v!==live||lvOn;if(v===live)lastDraw=[full,a];
  const gold=gbOn?a.breaks.slice(-4).map(x=>d[x.i]):[];
  cs.setData(paintCandles(full,!!R&&v===live,new Set(gold.map(c=>c.time))));
@@ -1559,7 +1559,7 @@ if(document.documentElement.classList.contains('gated')){
 (()=>{
 const q=id=>document.getElementById('tx-'+id),INR=85,GST=1.18,IST=19800;
 const SEC={'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400};
-let prods={},p=null,mark=0,side='buy',pos=[],ords=[],chart,cs,lines=[],drag=null,dirty=false,busy=false,arm=0,gen=0,n=0,loading=false,equity=null;
+let prods={},p=null,mark=0,side='buy',pos=[],ords=[],chart,cs,l9,l15,vs,bars=[],lines=[],drag=null,dirty=false,busy=false,arm=0,gen=0,n=0,loading=false,equity=null;
 const base=()=>q('demo').checked?'https://cdn-ind.testnet.deltaex.org':'https://api.india.delta.exchange';
 const slot=()=>q('demo').checked?'dt_demo':'dt_live';
 const key=()=>{try{return JSON.parse(localStorage.getItem(slot()))}catch(e){return null}};
