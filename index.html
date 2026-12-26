@@ -109,8 +109,32 @@ header .ttl{margin-right:auto}
 @keyframes in{from{transform:translateX(120%)}}
 body.themed #tabs button.on,body.themed #dbar button.on{background:var(--ln)}
 </style>
+<style>
+#gate{display:none}
+html.gated body{background:#000}
+html.gated body>*:not(#gate){display:none!important}
+html.gated #gate{display:flex;position:fixed;inset:0;z-index:999;background:#000;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:24px;overflow:auto;text-align:center}
+#gate input,#gate button{width:100%;max-width:320px;flex:none;padding:13px 16px;border-radius:12px;font:600 16px system-ui,sans-serif}
+#gate input{background:#000;color:#fff;border:1px solid #333;font-weight:400}
+#gate button{background:var(--ac);border-color:var(--ac);color:#fff}
+#gform{display:contents}
+#gate small{max-width:320px}
+#gate h1{max-width:340px;margin-bottom:24px;font:700 32px/1.3 Georgia,serif;background:linear-gradient(100deg,#b8860b 20%,#ffd700 38%,#fffbe0 50%,#ffd700 62%,#b8860b 80%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px #ffd70080);animation:shine 3s linear infinite}
+@keyframes shine{from{background-position:100% 0}to{background-position:-67% 0}}
+#gate .star{position:absolute;color:#ffd700;pointer-events:none;text-shadow:0 0 8px #ffd700;animation:twinkle 1.6s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.15;transform:scale(.7)}to{opacity:1;transform:scale(1.2)}}
+@media(prefers-reduced-motion:reduce){#gate h1,#gate .star{animation:none}}
+</style>
+<script>
+/* Browser me sirf login screen; installed app me poora app */
+if(!(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone)){
+ document.documentElement.classList.add('gated');
+ if(window.speechSynthesis)speechSynthesis.speak=()=>{};
+}
+</script>
 </head>
 <body>
+<div id="gate"><h1>✨ Shivam is the best trader in the whole world ✨</h1><button id="gopen">Log in</button><div id="gform" hidden></div></div>
 <header><div class="ttl"><b>EDGEonTOP(Rudra) v3</b><small id="when"></small></div><button id="thb" title="Themes" aria-label="Themes">🎨</button><select id="sym" aria-label="Coin"><option>BTCUSDT</option><option>ETHUSDT</option><option>XAUUSDT</option></select></header>
 <div id="tfs"></div>
 <div id="info" aria-live="polite">Chart load ho raha hai…</div>
@@ -720,6 +744,7 @@ function stopSiren(){
 }
 /* big = teeno time frame ek trend: 15 sec, do awaazein, lagataar vibration */
 function siren(big){
+ if(document.documentElement.classList.contains('gated'))return;
  if(bigOn&&!big)return;
  stopSiren();bigOn=!!big;$('mute').hidden=false;muteT=setTimeout(stopSiren,big?15000:6000);
  navigator.vibrate?.(Array(big?13:8).fill(big?[1100,50]:[600,120]).flat());
@@ -1446,6 +1471,21 @@ function draw_(){
 $('sym').addEventListener('change',()=>{note='';draw_()});
 setInterval(draw_,200);
 })();
+</script>
+<script>
+if(document.documentElement.classList.contains('gated')){
+ const g=document.getElementById('gform');
+ for(let i=0;i<40;i++){
+  const t=document.createElement('span');t.className='star';t.textContent=i%3?'✦':'★';t.setAttribute('aria-hidden','true');
+  /* sitare upar aur neeche, beech ka text saaf rahe */
+  t.style.cssText=`left:${Math.random()*95}%;top:${i%2?Math.random()*22:75+Math.random()*21}%;font-size:${8+Math.random()*14}px;animation-delay:${-Math.random()*3}s`;
+  document.getElementById('gate').appendChild(t);
+ }
+ for(const id of ['em','pw','inst','imsg'])g.appendChild(document.getElementById(id));
+ document.getElementById('inst').textContent='Log in karke download karein';
+ document.getElementById('gopen').onclick=e=>{e.target.hidden=true;g.hidden=false;document.getElementById('em').focus()};
+ addEventListener('appinstalled',()=>{document.getElementById('inst').hidden=true;document.getElementById('imsg').textContent='App install ho gaya. Ab home screen se kholein.'});
+}
 </script>
 </body>
 </html>
