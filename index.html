@@ -835,6 +835,7 @@ function motivate(){
 setTimeout(motivate,2000);setInterval(()=>{if(!document.hidden)motivate()},6e5);
 /* ---- themes: [bg, card, line, accent, title, chart] ---- */
 const THEMES={Original:null,
+ Glass:['#0b1030','#ffffff17','#ffffff30','#5a8cff99','#ffe08a','transparent'],
  AMOLED:['#000000','#0d0d0d','#242424','#2962ff','#f0b43c','#000000'],
  Ocean:['#04141f','#0a2233','#164560','#0284c7','#5eead4','#020d15'],
  Forest:['#07130c','#0f2217','#21442f','#15803d','#bef264','#030a06'],
@@ -849,18 +850,22 @@ const THEMES={Original:null,
  Rose:['#1a0914','#2c1023','#5a2447','#db2777','#f9a8d4','#10040b'],
  Midnight:['#050a1f','#0c1535','#1d2d66','#3b82f6','#e2e8f0','#02061a']};
 const VARS=['--bg','--sf','--ln','--ac','--go'];
-let theme=get('theme','Original');if(!(theme in THEMES))theme='Original';
+let theme=get('glassSeen',false)?get('theme','Original'):'Glass';put('glassSeen',true);put('theme',theme);if(!(theme in THEMES))theme='Original';
 function paintDoc(doc){
  const t=THEMES[theme];VARS.forEach((v,i)=>t?doc.documentElement.style.setProperty(v,t[i]):doc.documentElement.style.removeProperty(v));
 }
 function applyTheme(){
  paintDoc(document);document.body.classList.toggle('themed',theme!=='Original');
+ const glass=theme==='Glass',grid=glass?'#ffffff12':'#111111';
+ document.body.classList.toggle('glass',glass);
+ live.chart.applyOptions({grid:{vertLines:{color:grid},horzLines:{color:grid}}});
  const bg=THEMES[theme]?.[5]??'#000000';
  live.chart.applyOptions({layout:{background:{color:bg}}});$('lwc').style.background=bg;
  themeFrame();
 }
 function themeFrame(){
  const doc=$('djf')?.contentDocument;if(!doc?.body)return;paintDoc(doc);
+ if(theme==='Glass'){doc.documentElement.style.setProperty('--bg','#0b1030');doc.documentElement.style.setProperty('--sf','#1b2148')}
  let st=doc.getElementById('tc');if(!st){st=doc.createElement('style');st.id='tc';doc.head.appendChild(st)}
  st.textContent=theme==='Original'?'':'.c,.g .c:first-child{background:var(--sf)}';
 }
@@ -1472,6 +1477,21 @@ $('sym').addEventListener('change',()=>{note='';draw_()});
 setInterval(draw_,200);
 })();
 </script>
+<style>
+/* header ki height fix: ghadi ka text do line me toot kar chart ko hilata tha */
+header .ttl{min-width:0;flex:1;overflow:hidden}
+header b,#when{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#when{height:15px;font-variant-numeric:tabular-nums}
+/* Glass theme */
+body.glass,body.glass #fs.full{background:radial-gradient(circle at 12% 8%,#7c3aedaa,transparent 42%),radial-gradient(circle at 92% 34%,#06b6d488,transparent 44%),radial-gradient(circle at 30% 92%,#db277788,transparent 46%),#080c24}
+body.glass #lwc{background:transparent!important}
+body.glass :is(header,#tfs button,#top button,#top select,header button,header select,#tabs,#dbar,#rbar,#log details,#tr button){background-color:#ffffff14;border:1px solid #ffffff30;box-shadow:inset 0 1px 0 #ffffff30,0 4px 16px #0003;-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%)}
+body.glass header{border-radius:18px;margin:6px 8px}
+body.glass #tabs{border-radius:22px;margin:4px 8px 6px}
+body.glass button.on{background-color:#ffffff38!important;border-color:#ffffff80!important}
+body.glass :is(.panel:not(#p-delta),#thm,#msg){background:#0c1030b8;border-color:#ffffff30;-webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%)}
+body.glass option{background:#14183a}
+</style>
 <script>
 if(document.documentElement.classList.contains('gated')){
  const g=document.getElementById('gform');
