@@ -135,7 +135,7 @@ if(!(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode
 </head>
 <body>
 <div id="gate"><h1>✨ Shivam is the best trader in the whole world ✨</h1><button id="gopen">Log in</button><div id="gform" hidden></div></div>
-<header><div class="ttl"><b>EDGEonTOP(Rudra) v3</b><small id="when"></small></div><button id="thb" title="Themes" aria-label="Themes">🎨</button><select id="sym" aria-label="Coin"><option>BTCUSDT</option><option>ETHUSDT</option><option>XAUUSDT</option></select></header>
+<header><div class="ttl"><b>EDGEonTOP(Rudra) v4</b><small id="when"></small></div><button id="thb" title="Themes" aria-label="Themes">🎨</button><select id="sym" aria-label="Coin"><option>BTCUSDT</option><option>ETHUSDT</option><option>XAUUSDT</option></select></header>
 <div id="tfs"></div>
 <div id="info" aria-live="polite">Chart load ho raha hai…</div>
 <main>
@@ -1482,6 +1482,7 @@ setInterval(draw_,200);
 header .ttl{min-width:0;flex:1;overflow:hidden}
 header b,#when{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #when{height:15px;font-variant-numeric:tabular-nums}
+header b{font-size:13.5px!important}
 /* Glass theme */
 body.glass,body.glass #fs.full{background:radial-gradient(circle at 12% 8%,#7c3aedaa,transparent 42%),radial-gradient(circle at 92% 34%,#06b6d488,transparent 44%),radial-gradient(circle at 30% 92%,#db277788,transparent 46%),#080c24}
 body.glass #lwc{background:transparent!important}
