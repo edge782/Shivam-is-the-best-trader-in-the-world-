@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
+<script>
+/* koi bhi error screen pe dikhao */
+addEventListener('error',e=>{const t=e.target,m=t?.tagName==='SCRIPT'?'Library load nahi hui: '+t.src:e.message&&e.message+' (line '+e.lineno+')';if(!m)return;const show=()=>{const d=document.createElement('div');d.textContent='⚠️ '+m;d.style.cssText='position:fixed;left:8px;right:8px;top:90px;z-index:998;background:#b91c1c;color:#fff;padding:10px;border-radius:8px';document.body.append(d)};document.body?show():addEventListener('DOMContentLoaded',show)},true);
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EDGEonTOP(Rudra)</title>
@@ -135,7 +139,7 @@ if(!(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode
 </head>
 <body>
 <div id="gate"><h1>✨ Shivam is the best trader in the whole world ✨</h1><button id="gopen">Log in</button><div id="gform" hidden></div></div>
-<header><div class="ttl"><b>EDGEonTOP(Rudra) v5</b><small id="when"></small></div><button id="thb" title="Themes" aria-label="Themes">🎨</button><select id="sym" aria-label="Coin"><option>BTCUSDT</option><option>ETHUSDT</option><option>XAUUSDT</option></select></header>
+<header><div class="ttl"><b>EDGEonTOP(Rudra) v6</b><small id="when"></small></div><button id="thb" title="Themes" aria-label="Themes">🎨</button><select id="sym" aria-label="Coin"><option>BTCUSDT</option><option>ETHUSDT</option><option>XAUUSDT</option></select></header>
 <div id="tfs"></div>
 <div id="info" aria-live="polite">Chart load ho raha hai…</div>
 <main>
