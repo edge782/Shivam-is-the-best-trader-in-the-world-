@@ -254,7 +254,7 @@ async function refresh(){
 /* har 10 sec: sirf latest page check, kuch naya ho tabhi poori history */
 let ticking=false;
 async function tick(){
- if(!cred||document.hidden||busy||ticking)return;ticking=true;
+ if(!cred||document.hidden||frameElement?.offsetParent===null||busy||ticking)return;ticking=true;
  const me=cred;
  try{
   const [a,b,w]=await Promise.all([api('/v2/wallet/transactions','?page_size=50'),api('/v2/fills','?page_size=50'),api('/v2/wallet/balances','')]);
@@ -563,7 +563,9 @@ function zoneDraw(){
  const pts=shapePts(z.kind,x1,x2,y(z.hi),y(z.hi+z.rise),y(z.lo+z.rise),y(z.lo));
  p.setAttribute('points',pts.join(' '));
 }
+let gf=0;
 function glowLoop(){
+ if(++gf%4||(document.hidden||document.getElementById('tx')?.hidden===false)){requestAnimationFrame(glowLoop);return}
  zoneDraw();
  const ts=live.chart.timeScale(),w=ts.width();
  for(const g of glows){
@@ -948,7 +950,7 @@ function countdown(){
  e.textContent='⏱ '+(hr?hr+':':'')+two(Math.floor(left%3600/60))+':'+two(left%60);
  e.hidden=false;
 }
-setInterval(countdown,250);
+setInterval(()=>{if(!(document.hidden||document.getElementById('tx')?.hidden===false))countdown()},500);
 let alerts=get('alerts',[]);
 const opened=new Set();
 const db=new Promise((ok,no)=>{const q=indexedDB.open('edge-shots',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
@@ -1073,7 +1075,7 @@ async function quick(){
  try{const d=await load(s,t,300);if(s===sym()&&t===tf&&!R)draw(merge(k,d))}catch(e){}
 }
 async function tick(){
- if(busy||R)return;busy=true;
+ if(busy||R||(document.hidden||document.getElementById('tx')?.hidden===false))return;busy=true;
  const s=sym(),view=tf,all=round++%6===0;
  const st=strategy();
  await Promise.all(TF.filter(t=>all||t===view||on[t]).map(async t=>{
@@ -1343,6 +1345,7 @@ $('tvx').onclick=()=>{$('tv').hidden=true;$('tvc').replaceChildren()};
 /* ---- 1m + 5m + 15m ek hi trend: teeno coin pe nazar ---- */
 let trioBusy=false;
 async function trio(){
+ if((document.hidden||document.getElementById('tx')?.hidden===false))return;
  if(trioBusy)return;trioBusy=true;
  await Promise.all([...$('sym').options].map(async({value:c})=>{
   try{
@@ -1369,7 +1372,7 @@ function trioAlert(c,dir,five){
   navigator.serviceWorker?.getRegistration().then(r=>r?r.showNotification('EDGEonTOP',o):new Notification('EDGEonTOP',o)).catch(()=>{});
  }
 }
-trio();setInterval(trio,10000);
+trio();setInterval(trio,60000);
 show();setInterval(show,60000);
 paint();tick();setInterval(tick,5000);glowLoop();
 /* bottom tabs */
@@ -1481,7 +1484,7 @@ function draw_(){
  }
 }
 $('sym').addEventListener('change',()=>{note='';draw_()});
-setInterval(draw_,200);
+setInterval(()=>{if(!(document.hidden||document.getElementById('tx')?.hidden===false))draw_()},500);
 })();
 </script>
 <style>
@@ -1516,8 +1519,8 @@ if(document.documentElement.classList.contains('gated')){
 }
 </script>
 <style>
-#tx-open{position:fixed;right:10px;bottom:84px;z-index:55;background:#2962ff;color:#fff;font-weight:700;border-radius:99px;padding:11px 18px}
-#tx{position:fixed;inset:0;z-index:68;background:#0a0e16;overflow:auto;padding:max(8px,env(safe-area-inset-top)) 8px 30px}
+#tx-open{position:fixed;right:10px;bottom:84px;z-index:69;background:#2962ff;color:#fff;font-weight:700;border-radius:99px;padding:11px 18px}
+#tx{padding-bottom:150px!important;position:fixed;inset:0;z-index:68;background:#0a0e16;overflow:auto;padding:max(8px,env(safe-area-inset-top)) 8px 30px}
 #tx .g{display:grid;gap:8px}@media(min-width:800px){#tx .g{grid-template-columns:1fr 340px}}
 #tx .r{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;align-items:center}
 #tx input,#tx select{background:#131a28;color:#dde4f0;border:1px solid #222d42;border-radius:8px;padding:8px;min-width:0;width:105px;font:inherit}
@@ -1526,15 +1529,18 @@ if(document.documentElement.classList.contains('gated')){
 #tx-cap{position:absolute;left:6px;top:6px;z-index:4;background:#000c;border:1px solid #222d42;border-radius:6px;padding:3px 8px;pointer-events:none}
 .tx-h{position:absolute;left:30%;z-index:5;transform:translateY(-50%);padding:6px 10px;border-radius:8px;color:#fff;font-size:11px;font-weight:700;white-space:nowrap;touch-action:none;cursor:ns-resize;background:#dc2626}
 #tx-tp{background:#15803d;left:48%}
+#tx-go,#tx-upd,#tx-open,#tx button.on{background:linear-gradient(110deg,#b8860b,#ffd700 40%,#fff6c2 50%,#ffd700 60%,#b8860b);background-size:220% 100%;color:#1a1200;border:1px solid #fff1a8;font-weight:800;box-shadow:0 0 14px #ffd700aa;animation:txg 2.5s linear infinite}
+#tx-go,#tx-upd{flex:1;padding:13px;font-size:15px}
+@keyframes txg{from{background-position:100% 0}to{background-position:-100% 0}}
+@media(prefers-reduced-motion:reduce){#tx-go,#tx-upd,#tx-open,#tx button.on{animation:none}}
 #tx-list div{border-bottom:1px solid #222d42;padding:6px 0}
 </style>
 <button id="tx-open">⚡ Trade</button>
 <section id="tx" hidden>
-<div class="r"><button id="tx-x">✕</button><select id="tx-sym"></select><select id="tx-tf"><option>1m</option><option>5m</option><option selected>15m</option><option>1h</option><option>4h</option><option>1d</option></select><label><input type="checkbox" id="tx-demo" checked> Demo</label></div>
+<div class="r"><select id="tx-sym"></select><select id="tx-tf"><option>1m</option><option>5m</option><option selected>15m</option><option>1h</option><option>4h</option><option>1d</option></select><label><input type="checkbox" id="tx-demo" checked> Demo</label></div>
 <div id="tx-msg" role="status"></div>
 <div class="g"><div>
 <div id="tx-box"><div id="tx-ch"></div><div id="tx-cap"></div><div class="tx-h" id="tx-sl" hidden></div><div class="tx-h" id="tx-tp" hidden></div></div>
-<h3>PnL chart (net realised, $)</h3><div id="tx-pc" style="height:150px"></div>
 </div><div>
 <div class="r"><button id="tx-buy" class="on">Buy / Long</button><button id="tx-sell">Sell / Short</button></div>
 <div class="r"><select id="tx-type"><option value="market_order">Market</option><option value="limit_order">Limit</option></select><input id="tx-lim" type="number" step="any" placeholder="Limit price" hidden></div>
@@ -1549,7 +1555,7 @@ if(document.documentElement.classList.contains('gated')){
 (()=>{
 const q=id=>document.getElementById('tx-'+id),INR=85,GST=1.18,IST=19800;
 const SEC={'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400};
-let prods={},p=null,mark=0,side='buy',pos=[],ords=[],chart,cs,pc,pl,lines=[],drag=null,dirty=false,busy=false,arm=0,gen=0,n=0,loading=false,equity=null;
+let prods={},p=null,mark=0,side='buy',pos=[],ords=[],chart,cs,lines=[],drag=null,dirty=false,busy=false,arm=0,gen=0,n=0,loading=false,equity=null;
 const base=()=>q('demo').checked?'https://cdn-ind.testnet.deltaex.org':'https://api.india.delta.exchange';
 const slot=()=>q('demo').checked?'dt_demo':'dt_live';
 const key=()=>{try{return JSON.parse(localStorage.getItem(slot()))}catch(e){return null}};
@@ -1625,19 +1631,16 @@ async function candles(g,count){
  mark=+t.result.mark_price;
 }
 async function account(){
- if(!key()){pos=[];ords=[];equity=null;q('list').innerHTML='';pl.setData([]);return}
+ if(!key()){pos=[];ords=[];equity=null;q('list').innerHTML='';return}
  const slotNow=slot();
  const [a,b,w,f,tx]=await Promise.all([call('GET','/v2/positions/margined'),call('GET','/v2/orders','?states=open,pending&page_size=50'),call('GET','/v2/wallet/balances'),call('GET','/v2/fills','?page_size=50'),call('GET','/v2/wallet/transactions','?page_size=50')]);
  if(slotNow!==slot())return;
  const had=!!myPos();pos=a.result;ords=b.result;
  equity=+(w.meta?.net_equity??w.result.find(x=>x.asset_symbol==='USD')?.balance??0);
  if(had&&!myPos()){dirty=false;defaults()}else sync();
- let sum=0;const pts=new Map();
- tx.result.filter(x=>/cashflow|commission|funding|liquidation_fee|settlement/.test(x.transaction_type)).sort((x,y)=>new Date(x.created_at)-new Date(y.created_at)).forEach(x=>{sum+=+x.amount;const t=Math.floor(new Date(x.created_at)/1000)+IST;pts.set(t,sum)});
- pl.setData([...pts].map(([time,value])=>({time,value})));pc.timeScale().fitContent();
  q('list').innerHTML='<h3>Positions</h3>'+(pos.filter(x=>+x.size).map(x=>`<div>${x.product_symbol} ${x.size>0?'Long':'Short'} ${Math.abs(x.size)} @ ${x.entry_price} <button data-close="${x.product_id}">Close</button></div>`).join('')||'<div>Koi nahi</div>')
   +'<h3>Pending orders</h3>'+ords.filter(o=>!o.stop_order_type).map(o=>`<div>${o.product_symbol} ${o.side} ${o.size} @ ${o.limit_price} <button data-cancel="${o.id}" data-pid="${o.product_id}">Cancel</button></div>`).join('')
-  +'<h3>Trade history (last 50)</h3>'+f.result.map(x=>`<div>${new Date(x.created_at).toLocaleString('en-IN')}<br>${x.product_symbol} ${x.side} ${x.size} @ ${x.price} · fee ${money(+x.commission)}</div>`).join('');
+  +'<h3>Realised PnL history</h3>'+tx.result.filter(x=>x.transaction_type==='cashflow').map(x=>`<div>${new Date(x.created_at).toLocaleString('en-IN')} · ${Object.values(prods).find(y=>y.id===x.product_id)?.symbol||''} ${col(+x.amount)}</div>`).join('')+'<h3>Trade history (last 50)</h3>'+f.result.map(x=>`<div>${new Date(x.created_at).toLocaleString('en-IN')}<br>${x.product_symbol} ${x.side} ${x.size} @ ${x.price} · fee ${money(+x.commission)}</div>`).join('');
 }
 async function send(fn){
  if(busy)return;busy=true;msg('Bhej rahe hain…');
@@ -1677,21 +1680,24 @@ q('list').onclick=e=>{
 for(const s of['buy','sell'])q(s).onclick=()=>{side=s;q('buy').className=s==='buy'?'on':'';q('sell').className=s==='sell'?'on':'';arm=0;if(!myPos()&&mark)defaults()};
 for(const i of['qty','type','lim','s','t'])q(i).oninput=()=>{q('lim').hidden=q('type').value!=='limit_order';arm=0;if(i==='s'||i==='t')dirty=true;calc()};
 async function init(){
- msg('Load ho raha hai…');q('sym').innerHTML='';prods={};p=null;mark=0;gen++;pos=[];ords=[];equity=null;q('list').innerHTML='';pl.setData([]);
+ msg('Load ho raha hai…');q('sym').innerHTML='';prods={};p=null;mark=0;gen++;pos=[];ords=[];equity=null;q('list').innerHTML='';
  try{
   const r=await call('GET','/v2/products','?contract_types=perpetual_futures&page_size=500');
   const first=['BTCUSD','ETHUSD','PAXGUSD'],rank=s=>first.indexOf(s)+1||9;
   r.result.sort((a,b)=>rank(a.symbol)-rank(b.symbol)||a.symbol.localeCompare(b.symbol)).forEach(x=>{prods[x.symbol]=x;q('sym').add(new Option(x.symbol,x.symbol))});
+  const w={BTCUSDT:'BTCUSD',ETHUSDT:'ETHUSD',XAUUSDT:'PAXGUSD'}[$('sym').value];if(prods[w])q('sym').value=w;
   msg('');try{await account()}catch(e){msg('⚠️ Account: '+e.message)}
   await load();
  }catch(e){msg('⚠️ Delta se connect nahi hua: '+e.message)}
 }
 const panel=document.getElementById('tx');
 q('open').onclick=()=>{
- panel.hidden=false;if(chart)return;
+ panel.hidden=!panel.hidden;q('open').textContent=panel.hidden?'⚡ Trade':'📈 Mera chart';if(panel.hidden)return;
+ const want={BTCUSDT:'BTCUSD',ETHUSDT:'ETHUSD',XAUUSDT:'PAXGUSD'}[$('sym').value],wtf=$('fstf').value;
+ if(SEC[wtf])q('tf').value=wtf;
+ if(chart){if(prods[want])q('sym').value=want;load();return}
  const o={autoSize:true,layout:{background:{color:'#000'},textColor:'#8490a6'},grid:{vertLines:{color:'#111'},horzLines:{color:'#111'}},timeScale:{timeVisible:true}};
  chart=LightweightCharts.createChart(q('ch'),o);cs=chart.addCandlestickSeries();
- pc=LightweightCharts.createChart(q('pc'),o);pl=pc.addLineSeries({color:'#f0b43c'});
  init();
  setInterval(async()=>{
   if(panel.hidden||document.hidden||!p||loading)return;
@@ -1700,9 +1706,8 @@ q('open').onclick=()=>{
   q('cap').innerHTML=equity==null?'Capital: API key daalo':`Capital ${money(equity)}<br>Current PnL ${col(u)}`;
   q('upd').hidden=!myPos();if(!drag)calc();
  },3000);
- const follow=()=>{if(!panel.hidden&&mark)place();requestAnimationFrame(follow)};follow();
+ setInterval(()=>{if(!panel.hidden&&!document.hidden&&mark&&!drag)place()},200);
 };
-q('x').onclick=()=>panel.hidden=true;
 q('sym').onchange=q('tf').onchange=load;
 q('demo').onchange=init;
 q('save').onclick=()=>{try{localStorage.setItem(slot(),JSON.stringify({k:q('k').value.trim(),s:q('sec').value.trim()}))}catch(e){}q('k').value=q('sec').value='';init()};
