@@ -1526,7 +1526,10 @@ if(document.documentElement.classList.contains('gated')){
 #tx-open{position:fixed;right:10px;bottom:84px;z-index:69;background:#2962ff;color:#fff;font-weight:700;border-radius:99px;padding:11px 18px}
 #tx{padding-bottom:150px!important;position:fixed;inset:0;z-index:68;background:#0a0e16;overflow:auto;padding:max(8px,env(safe-area-inset-top)) 8px 30px}
 #tx .g{display:grid;gap:8px}#tx .g>div{min-width:0}@media(min-width:800px){#tx .g{grid-template-columns:280px minmax(0,1fr)}#tx-hist{grid-column:1;grid-row:1;max-height:calc(100dvh - 70px);overflow:auto}#tx-main{grid-column:2;grid-row:1}}
-#tx-hist div{border-bottom:1px solid #222d42;padding:6px 0;font-size:12px}
+#tx-hist div{border-bottom:1px solid #222d42;padding:6px 8px;font-size:12px}
+#tx-hist div.w{background:#14532d;border-left:6px solid #22c55e;color:#fff}#tx-hist div.l{background:#7f1d1d;border-left:6px solid #ef4444;color:#fff}#tx-hist div b{font-size:15px}
+#tx-hist .sum{display:flex;gap:6px}#tx-hist .sum b{flex:1;font-size:30px;padding:8px;border-radius:8px;text-align:center;color:#fff}#tx-hist .sum small{display:block;font-size:11px}
+#tx-hist .sum .w,#tx-hist .bar .w{background:#16a34a}#tx-hist .sum .l,#tx-hist .bar .l{background:#dc2626}#tx-hist .bar{display:flex;height:12px;margin-top:8px}
 #tx .r .one{flex:1;padding:14px;font-weight:800;border:0;border-radius:8px;color:#fff;background:#15803d}#tx .r #tx-osell{background:#dc2626}
 #tx .r{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;align-items:center}
 #tx input,#tx select{background:#131a28;color:#dde4f0;border:1px solid #222d42;border-radius:8px;padding:8px;min-width:0;width:105px;font:inherit}
@@ -1552,9 +1555,9 @@ if(document.documentElement.classList.contains('gated')){
 <div id="tx-box"><div id="tx-ch"></div><div id="tx-cap"></div><div class="tx-h" id="tx-sl" hidden></div><div class="tx-h" id="tx-tp" hidden></div></div>
 <button id="tx-cl" hidden></button>
 <div class="r"><button id="tx-obuy" class="one">⚡ One tap Buy</button><button id="tx-osell" class="one">⚡ One tap Sell</button></div>
-<div class="r"><button id="tx-buy" class="on">Buy / Long</button><button id="tx-sell">Sell / Short</button></div>
-<div class="r"><select id="tx-type"><option value="market_order">Market</option><option value="limit_order">Limit</option></select><input id="tx-lim" type="number" step="any" placeholder="Limit price" hidden></div>
-<div class="r">Lot <input id="tx-qty" type="number" min="1" step="1" value="1"></div>
+<div class="r"><button id="tx-mkt" class="on">Market</button><button id="tx-limit">Limit</button> Lot <input id="tx-qty" type="number" min="1" step="1" value="1"></div>
+<div style="display:none"><button id="tx-buy" class="on">Buy / Long</button><button id="tx-sell">Sell / Short</button></div>
+<div class="r"><select id="tx-type" hidden><option value="market_order">Market</option><option value="limit_order">Limit</option></select><input id="tx-lim" type="number" step="any" placeholder="Limit price" hidden></div>
 <div class="r">SL <input id="tx-s" type="number" step="any">Target <input id="tx-t" type="number" step="any"></div>
 <div id="tx-calc"></div>
 <div class="r"><button id="tx-go">Order lagao</button><button id="tx-upd" hidden>SL/Target update karo</button></div>
@@ -1609,6 +1612,7 @@ function entries(){
  return [...m.values()].reverse().map(x=>({n:x.n,price:x.v/x.n}));
 }
 function calc(){
+ for(const [x,n] of [['buy','Buy'],['sell','Sell']])q('o'+x).textContent=arm&&side===x?`Pakka ${n}? dobara dabao`:`⚡ One tap ${n}`;
  if(!p||!mark)return;
  const e=entry(),row=(name,v)=>v?`<div>${name} @ ${v}: ${col(net(+v))} <small>fee ke baad · ${pts(+v)}</small></div>`:'';
  q('calc').innerHTML=`<div>Entry ≈ ${tick(e)} · Value ${money(e*qty()*p.contract_value)}</div><div>Entry fee (GST samet): <b>${money(fee(e))}</b></div><div>Entry + exit fee: <b>${money(2*fee(e))}</b></div>${row('SL pe',q('s').value)}${row('Target pe',q('t').value)}`;
@@ -1668,7 +1672,12 @@ async function account(){
  q('list').innerHTML='<h3>Positions</h3>'+(pos.filter(x=>+x.size).map(x=>`<div>${x.product_symbol} ${x.size>0?'Long':'Short'} ${Math.abs(x.size)} @ ${x.entry_price} <button data-close="${x.product_id}">Close</button></div>`).join('')||'<div>Koi nahi</div>')
   +'<h3>Pending orders</h3>'+ords.filter(o=>!o.stop_order_type).map(o=>`<div>${o.product_symbol} ${o.side} ${o.size} @ ${o.limit_price} <button data-cancel="${o.id}" data-pid="${o.product_id}">Cancel</button></div>`).join('');
  fills=f.result;
- q('hist').innerHTML='<h3>Realised PnL history</h3>'+tx.result.filter(x=>x.transaction_type==='cashflow').map(x=>`<div>${new Date(x.created_at).toLocaleString('en-IN')} · ${Object.values(prods).find(y=>y.id===x.product_id)?.symbol||''} ${col(+x.amount)}</div>`).join('')+'<h3>Trade history (last 50)</h3>'+f.result.map(x=>`<div>${new Date(x.created_at).toLocaleString('en-IN')}<br>${x.product_symbol} ${x.side} ${x.size} @ ${x.price} · fee ${money(+x.commission)}</div>`).join('');
+ const R=tx.result.filter(x=>x.transaction_type==='cashflow'),W=R.filter(x=>+x.amount>0),L=R.filter(x=>+x.amount<0),sum=a=>a.reduce((n,x)=>n+ +x.amount,0);
+ q('hist').innerHTML='<h3>Realised PnL history</h3>'
+  +`<section class="sum"><b class="w">${W.length}<small>profit trade<br>${money(sum(W))}</small></b><b class="l">${L.length}<small>loss trade<br>${money(sum(L))}</small></b></section>`
+  +`<section class="bar">${W.length?`<i class="w" style="flex:${W.length}"></i>`:''}${L.length?`<i class="l" style="flex:${L.length}"></i>`:''}</section><p>Net: ${col(sum(R))}</p>`
+  +R.map(x=>`<div class="${+x.amount>0?'w':+x.amount<0?'l':''}"><b>${+x.amount>0?'▲ Profit':+x.amount<0?'▼ Loss':'Barabar'} ${money(+x.amount)}</b><br>${Object.values(prods).find(y=>y.id===x.product_id)?.symbol||''} · ${new Date(x.created_at).toLocaleString('en-IN')}</div>`).join('')
+  +'<h3>Trade history (last 50)</h3>'+f.result.map(x=>`<div>${new Date(x.created_at).toLocaleString('en-IN')}<br>${x.product_symbol} ${x.side} ${x.size} @ ${x.price} · fee ${money(+x.commission)}</div>`).join('');
 }
 async function send(fn){
  if(busy)return;busy=true;msg('Bhej rahe hain…');
@@ -1686,23 +1695,28 @@ q('cl').onclick=()=>{
  delete b.dataset.ok;
  send(async()=>{await call('POST','/v2/orders','',{product_id:o.product_id,size:Math.abs(o.size),side:o.size>0?'sell':'buy',order_type:'market_order',reduce_only:true})});
 };
-const order=(oneTap)=>{
- const size=Math.floor(+q('qty').value),lim=!oneTap&&q('type').value==='limit_order',has=myPos(),s=+q('s').value,t=+q('t').value,d=side==='buy'?1:-1,e=lim?+q('lim').value:mark;
+const order=()=>{
+ const size=Math.floor(+q('qty').value),lim=q('type').value==='limit_order',has=myPos(),s=+q('s').value,t=+q('t').value,d=side==='buy'?1:-1,e=lim?+q('lim').value:mark;
  if(loading||!mark||!(size>0)||!(e>0))return msg('Price aur lot check karo');
  if(!has&&((s&&(e-s)*d<=0)||(t&&(t-e)*d<=0)))return msg('SL ya Target galat taraf hai');
  const sig=[p.id,side,size,lim,q('lim').value,slot()].join();
- if(!oneTap&&arm!==sig){arm=sig;return msg(`${q('demo').checked?'DEMO':'⚠️ REAL PAISA'}: ${side.toUpperCase()} ${size} lot ${p.symbol}. Confirm ke liye dobara dabao`)}
+ if(arm!==sig){arm=sig;return msg(`${q('demo').checked?'DEMO':'⚠️ REAL PAISA'}: ${side.toUpperCase()} ${size} lot ${p.symbol}. Preview dekho, order ke liye dobara dabao`)}
  arm=0;
  const body={product_id:p.id,size,side,order_type:lim?'limit_order':'market_order'};
  if(lim)body.limit_price=tick(e);
  if(!has){if(s)body.bracket_stop_loss_price=tick(s);if(t)body.bracket_take_profit_price=tick(t);if(s||t)body.bracket_stop_trigger_method='mark_price'}
  send(()=>call('POST','/v2/orders','',body));
 };
-q('go').onclick=()=>order(false);
+q('go').onclick=()=>{order();calc()};
+for(const [b,v] of [['mkt','market_order'],['limit','limit_order']])q(b).onclick=()=>{
+ q('type').value=v;q('mkt').className=b==='mkt'?'on':'';q('limit').className=b==='limit'?'on':'';
+ if(b==='limit'&&!q('lim').value&&mark)q('lim').value=tick(mark);
+ q('type').oninput();
+};
 for(const x of ['buy','sell'])q('o'+x).onclick=()=>{
  if(busy||loading)return;
  if(side!==x)q(x).onclick();
- order(true);
+ order();calc();
 };
 q('upd').onclick=()=>send(async()=>{
  const add={};
