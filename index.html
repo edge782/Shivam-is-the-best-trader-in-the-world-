@@ -1545,6 +1545,7 @@ if(document.documentElement.classList.contains('gated')){
 #tx-go,#tx-upd{flex:1;padding:13px;font-size:15px}
 @keyframes txg{from{background-position:100% 0}to{background-position:-100% 0}}
 @media(prefers-reduced-motion:reduce){#tx-go,#tx-upd,#tx-open,#tx button.on{animation:none}}
+#tx-margin{font-size:15px;font-weight:700;color:#ffd700}#tx .tr{border:1px solid #222d42;border-radius:8px;padding:6px 8px;margin:6px 0}
 #tx-list div{border-bottom:1px solid #222d42;padding:6px 0}
 </style>
 <button id="tx-open">⚡ Trade</button>
@@ -1559,8 +1560,10 @@ if(document.documentElement.classList.contains('gated')){
 <div style="display:none"><button id="tx-buy" class="on">Buy / Long</button><button id="tx-sell">Sell / Short</button></div>
 <div class="r"><select id="tx-type" hidden><option value="market_order">Market</option><option value="limit_order">Limit</option></select><input id="tx-lim" type="number" step="any" placeholder="Limit price" hidden></div>
 <div class="r">SL <input id="tx-s" type="number" step="any">Target <input id="tx-t" type="number" step="any"></div>
+<div id="tx-margin"></div>
 <div id="tx-calc"></div>
 <div class="r"><button id="tx-go">Order lagao</button><button id="tx-upd" hidden>SL/Target update karo</button></div>
+<div id="tx-trades"></div>
 <div id="tx-list"></div>
 <details><summary>API key (Trading permission wali)</summary><div class="r"><input id="tx-k" placeholder="API Key" autocomplete="off"><input id="tx-sec" type="password" placeholder="Secret" autocomplete="off"><button id="tx-save">Save</button><button id="tx-del">Hatao</button></div></details>
 </div><div id="tx-hist"></div></div></section>
@@ -1592,33 +1595,79 @@ async function call(method,path,query='',body){
 const vbar=x=>({time:x.time,value:x.vol,color:x.close>=x.open?'#22c55e66':'#ef444466'});
 const tick=v=>{const t=+p.tick_size,d=(String(p.tick_size).split('.')[1]||'').length;return (Math.round(v/t)*t).toFixed(d)};
 const myPos=()=>pos.find(x=>x.product_id===p?.id&&+x.size);
-const entry=()=>{const o=myPos();return o?+o.entry_price:q('type').value==='limit_order'&&+q('lim').value||mark};
-const dir=()=>{const o=myPos();return o?Math.sign(o.size):side==='buy'?1:-1};
-const qty=()=>{const o=myPos();return o?Math.abs(o.size):Math.floor(+q('qty').value)||0};
+const entry=()=>q('type').value==='limit_order'&&+q('lim').value||mark;
+const dir=()=>side==='buy'?1:-1;
+const qty=()=>Math.floor(+q('qty').value)||0;
 const fee=price=>price*qty()*p.contract_value*p.taker_commission_rate*GST;
 const gross=price=>(price-entry())*dir()*qty()*p.contract_value;
 const net=price=>gross(price)-fee(entry())-fee(price);
 const pts=v=>{const d=(v-entry())*dir();return `${d>=0?'+':'−'}${Math.abs(d).toFixed(2)} pts`};
-/* Exchange position ko jodta hai; fills se har entry alag nikaalte hain */
-function entries(){
- const o=myPos();if(!o)return[];
- let left=Math.abs(o.size);const side=o.size>0?'buy':'sell',m=new Map();
- for(const f of [...fills].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))){
-  if(left<=0)break;
-  if(f.product_symbol!==p.symbol||f.side!==side)continue;
-  const n=Math.min(left,+f.size),k=f.order_id??f.id,x=m.get(k)||{n:0,v:0};
-  x.n+=n;x.v+=n*f.price;m.set(k,x);left-=n;
+/* fills se har entry alag; links: SL/TP/close order id -> trade id */
+const lkey=()=>'tx_links_'+slot();
+const links=()=>{try{return JSON.parse(localStorage.getItem(lkey()))||{}}catch(e){return{}}};
+const link=(order,trade)=>{const l=links();l[order]=String(trade);try{localStorage.setItem(lkey(),JSON.stringify(l))}catch(e){}};
+let lev=0,trLines=[],trSig='';
+function trades(){
+ const l=links(),all=[];
+ for(const f of [...fills].filter(f=>f.product_symbol===p.symbol).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at))){
+  const d=f.side==='buy'?1:-1,id=String(f.order_id??f.id);let n=+f.size;
+  const opp=all.filter(t=>t.d!==d&&t.n>0).sort((a,b)=>(b.id===l[id])-(a.id===l[id]));
+  for(const t of opp){const c=Math.min(n,t.n);t.n-=c;n-=c;if(!n)break}
+  if(n){const t=all.find(t=>t.id===id&&t.d===d);if(t){t.price=(t.price*t.size+n*f.price)/(t.size+n);t.n+=n;t.size+=n}else all.push({id,d,n,size:n,price:+f.price})}
  }
- return [...m.values()].reverse().map(x=>({n:x.n,price:x.v/x.n}));
+ return all;
+}
+function openTrades(){
+ const o=myPos();if(!o)return[];
+ const d=Math.sign(o.size),list=trades().filter(t=>t.n>0&&t.d===d);
+ let extra=list.reduce((a,t)=>a+t.n,0)-Math.abs(o.size);
+ for(const t of list){if(extra<=0)break;const c=Math.min(extra,t.n);t.n-=c;extra-=c}
+ return list.filter(t=>t.n>0);
+}
+const stopOf=(id,type)=>{const l=links();return ords.find(o=>o.product_id===p.id&&o.stop_order_type===type&&l[o.id]===id)};
+const pnl=(t,v)=>(v-t.price)*t.d*t.n*p.contract_value;
+async function setStop(t,type,v){
+ const o=stopOf(t.id,type);
+ if(!(v>0)){if(o)await call('DELETE','/v2/orders','',{id:o.id,product_id:p.id});return}
+ if((v-mark)*t.d*(type==='take_profit_order'?1:-1)<=0)throw Error((type==='take_profit_order'?'Target':'SL')+' galat taraf hai');
+ if(o)return call('PUT','/v2/orders','',{id:o.id,product_id:p.id,size:t.n,stop_price:tick(v)});
+ const r=await call('POST','/v2/orders','',{product_id:p.id,size:t.n,side:t.d>0?'sell':'buy',order_type:'market_order',stop_order_type:type,stop_price:tick(v),reduce_only:true,stop_trigger_method:'mark_price'});
+ link(r.result.id,t.id);
+}
+/* band ho chuki trade ke bache hue SL/Target hatao, warna wo doosri trade kaat denge */
+async function cleanup(){
+ const l=links(),dead=new Set(trades().filter(t=>!t.n).map(t=>t.id));
+ for(const o of ords.filter(o=>o.product_id===p?.id&&o.stop_order_type&&dead.has(l[o.id])))
+  await call('DELETE','/v2/orders','',{id:o.id,product_id:o.product_id}).catch(e=>msg('⚠️ Purana SL/Target cancel nahi hua: '+e.message));
+}
+function drawTrades(){
+ const list=openTrades();
+ trLines.forEach(l=>cs.removePriceLine(l));trLines=[];
+ const rows=list.map((t,i)=>({t,i,s:stopOf(t.id,'stop_loss_order')?.stop_price,tp:stopOf(t.id,'take_profit_order')?.stop_price}));
+ const add=(price,color,title,lineStyle)=>price&&trLines.push(cs.createPriceLine({price:+price,color,title,lineStyle}));
+ for(const r of rows){
+  const v=pnl(r.t,mark);
+  add(r.t.price,v<0?'#ef4444':'#22c55e',`#${r.i+1} ${v<0?'−':'+'}$${Math.abs(v).toFixed(2)}`,0);
+  add(r.s,'#ef4444',`#${r.i+1} SL`,2);add(r.tp,'#22c55e',`#${r.i+1} TP`,2);
+ }
+ const sig=p.symbol+JSON.stringify(rows.map(r=>[r.t.id,r.t.n,r.s,r.tp]));
+ if(sig!==trSig&&!q('trades').contains(document.activeElement)){
+  trSig=sig;
+  q('trades').innerHTML=rows.map(r=>`<section class="tr" data-id="${r.t.id}"><b>#${r.i+1} ${r.t.d>0?'Long':'Short'} ${r.t.n} lot @ ${tick(r.t.price)}</b> <span></span><div class="r">SL <input data-f="s" type="number" step="any" value="${r.s?tick(+r.s):''}">Target <input data-f="t" type="number" step="any" value="${r.tp?tick(+r.tp):''}"><button data-a="set">Set</button><button data-a="close">Close #${r.i+1}</button></div></section>`).join('');
+ }
+ for(const r of rows){const e=q('trades').querySelector(`[data-id="${r.t.id}"] span`);if(e)e.innerHTML=col(pnl(r.t,mark))}
 }
 function calc(){
  for(const [x,n] of [['buy','Buy'],['sell','Sell']])q('o'+x).textContent=arm&&side===x?`Pakka ${n}? dobara dabao`:`⚡ One tap ${n}`;
  if(!p||!mark)return;
+ const value=entry()*qty()*p.contract_value;
+ q('margin').textContent=lev?`Margin lagega ≈ ${money(value/lev)} (${lev}x) + entry fee ${money(fee(entry()))}`:'Margin: API key / leverage nahi mila';
+ drawTrades();
  const e=entry(),row=(name,v)=>v?`<div>${name} @ ${v}: ${col(net(+v))} <small>fee ke baad · ${pts(+v)}</small></div>`:'';
  q('calc').innerHTML=`<div>Entry ≈ ${tick(e)} · Value ${money(e*qty()*p.contract_value)}</div><div>Entry fee (GST samet): <b>${money(fee(e))}</b></div><div>Entry + exit fee: <b>${money(2*fee(e))}</b></div>${row('SL pe',q('s').value)}${row('Target pe',q('t').value)}`;
  lines.forEach(l=>cs.removePriceLine(l));
- const en=entries(),sv=+q('s').value,tv=+q('t').value;
- lines=[...(en.length?en.map((x,i)=>[x.price,'#3b82f6',`#${i+1} ${x.n} lot`]):[[e,'#3b82f6',myPos()?'Position':'Preview']]),[sv,'#ef4444',sv?'SL '+pts(sv):'SL'],[tv,'#22c55e',tv?'TP '+pts(tv):'TP']].filter(x=>x[0]).map(([price,color,title])=>cs.createPriceLine({price,color,title,lineStyle:2}));
+ const sv=+q('s').value,tv=+q('t').value;
+ lines=[[entry(),'#3b82f6','Preview'],[sv,'#eab308',sv?'Nayi SL '+pts(sv):''],[tv,'#14b8a6',tv?'Nayi TP '+pts(tv):'']].filter(x=>x[0]).map(([price,color,title])=>cs.createPriceLine({price,color,title,lineStyle:3}));
  place();
 }
 function place(){
@@ -1636,18 +1685,14 @@ for(const [h,i] of [['sl','s'],['tp','t']]){
 }
 function defaults(){const e=entry(),d=dir();q('s').value=tick(e*(1-d*.005));q('t').value=tick(e*(1+d*.01));dirty=false;calc()}
 function brackets(){return ords.filter(o=>o.product_id===p.id&&o.stop_order_type)}
-function sync(){
- if(!myPos()||dirty||drag)return;
- const get=t=>brackets().find(o=>o.stop_order_type===t)?.stop_price||'';
- q('s').value=get('stop_loss_order');q('t').value=get('take_profit_order');
-}
+function sync(){}
 async function load(){
  const g=++gen;mark=0;loading=true;p=prods[q('sym').value];
- cs.setData([]);l9.setData([]);l15.setData([]);vs.setData([]);bars=[];lines.forEach(l=>cs.removePriceLine(l));lines=[];q('s').value=q('t').value=q('lim').value='';arm=0;
+ cs.setData([]);l9.setData([]);l15.setData([]);vs.setData([]);bars=[];lines.forEach(l=>cs.removePriceLine(l));lines=[];trLines.forEach(l=>cs.removePriceLine(l));trLines=[];trSig='';q('trades').innerHTML='';lev=0;q('s').value=q('t').value=q('lim').value='';arm=0;
  try{
   await candles(g,300);if(g!==gen)return;
   const ps=chart.priceScale('right');ps.applyOptions({autoScale:true});chart.timeScale().setVisibleLogicalRange({from:bars.length-80,to:bars.length+3});requestAnimationFrame(()=>requestAnimationFrame(()=>ps.applyOptions({autoScale:false})));
-  if(myPos()){dirty=false;sync();calc()}else defaults();
+  defaults();
  }catch(e){msg('⚠️ Chart nahi aaya: '+e.message)}finally{if(g===gen)loading=false}
 }
 async function candles(g,count){
@@ -1668,10 +1713,11 @@ async function account(){
  if(slotNow!==slot())return;
  const had=!!myPos();pos=a.result;ords=b.result;
  equity=+(w.meta?.net_equity??w.result.find(x=>x.asset_symbol==='USD')?.balance??0);
- if(had&&!myPos()){dirty=false;defaults()}else sync();
+ if(had&&!myPos()){dirty=false;defaults()}
  q('list').innerHTML='<h3>Positions</h3>'+(pos.filter(x=>+x.size).map(x=>`<div>${x.product_symbol} ${x.size>0?'Long':'Short'} ${Math.abs(x.size)} @ ${x.entry_price} <button data-close="${x.product_id}">Close</button></div>`).join('')||'<div>Koi nahi</div>')
   +'<h3>Pending orders</h3>'+ords.filter(o=>!o.stop_order_type).map(o=>`<div>${o.product_symbol} ${o.side} ${o.size} @ ${o.limit_price} <button data-cancel="${o.id}" data-pid="${o.product_id}">Cancel</button></div>`).join('');
  fills=f.result;
+ if(p){lev=+(await call('GET',`/v2/products/${p.id}/orders/leverage`).catch(()=>null))?.result?.leverage||0;await cleanup()}
  const R=tx.result.filter(x=>x.transaction_type==='cashflow'),W=R.filter(x=>+x.amount>0),L=R.filter(x=>+x.amount<0),sum=a=>a.reduce((n,x)=>n+ +x.amount,0);
  q('hist').innerHTML='<h3>Realised PnL history</h3>'
   +`<section class="sum"><b class="w">${W.length}<small>profit trade<br>${money(sum(W))}</small></b><b class="l">${L.length}<small>loss trade<br>${money(sum(L))}</small></b></section>`
@@ -1687,7 +1733,7 @@ async function send(fn){
 }
 function closeBtn(){
  const o=p&&myPos(),b=q('cl');b.hidden=!o;
- if(o&&!b.dataset.ok)b.textContent=`✖ Trade close karo (${p.symbol} ${Math.abs(o.size)} lot) ${mark?money(gross(mark)):''}`;
+ if(o&&!b.dataset.ok)b.textContent=`✖ Trade close karo (${p.symbol} ${Math.abs(o.size)} lot) ${mark?money((mark-o.entry_price)*o.size*p.contract_value):''}`;
 }
 q('cl').onclick=()=>{
  const b=q('cl'),o=myPos();if(!o)return;
@@ -1698,14 +1744,34 @@ q('cl').onclick=()=>{
 const order=()=>{
  const size=Math.floor(+q('qty').value),lim=q('type').value==='limit_order',has=myPos(),s=+q('s').value,t=+q('t').value,d=side==='buy'?1:-1,e=lim?+q('lim').value:mark;
  if(loading||!mark||!(size>0)||!(e>0))return msg('Price aur lot check karo');
- if(!has&&((s&&(e-s)*d<=0)||(t&&(t-e)*d<=0)))return msg('SL ya Target galat taraf hai');
+ if(((s&&(e-s)*d<=0)||(t&&(t-e)*d<=0)))return msg('SL ya Target galat taraf hai');
  const sig=[p.id,side,size,lim,q('lim').value,slot()].join();
  if(arm!==sig){arm=sig;return msg(`${q('demo').checked?'DEMO':'⚠️ REAL PAISA'}: ${side.toUpperCase()} ${size} lot ${p.symbol}. Preview dekho, order ke liye dobara dabao`)}
  arm=0;
  const body={product_id:p.id,size,side,order_type:lim?'limit_order':'market_order'};
  if(lim)body.limit_price=tick(e);
- if(!has){if(s)body.bracket_stop_loss_price=tick(s);if(t)body.bracket_take_profit_price=tick(t);if(s||t)body.bracket_stop_trigger_method='mark_price'}
- send(()=>call('POST','/v2/orders','',body));
+ if(lim&&!has){if(s)body.bracket_stop_loss_price=tick(s);if(t)body.bracket_take_profit_price=tick(t);if(s||t)body.bracket_stop_trigger_method='mark_price'}
+ const net0=has?+has.size:0;
+ send(async()=>{
+  const r=await call('POST','/v2/orders','',body);
+  if(lim||net0*d<0)return;
+  const tr={id:String(r.result.id),d,n:size};
+  try{if(s)await setStop(tr,'stop_loss_order',s);if(t)await setStop(tr,'take_profit_order',t)}
+  catch(e){throw Error('Trade lag gayi par SL/Target NAHI laga ('+e.message+')')}
+ });
+};
+q('trades').onclick=e=>{
+ const a=e.target.dataset.a,box=e.target.closest('[data-id]');if(!a||!box)return;
+ const t=openTrades().find(x=>x.id===box.dataset.id);if(!t)return;
+ const val=f=>+box.querySelector(`[data-f="${f}"]`).value;
+ if(a==='close'&&!e.target.dataset.ok){e.target.dataset.ok=1;e.target.textContent='Pakka? dobara dabao';return}
+ const sv=val('s'),tv=val('t');e.target.blur();
+ send(async()=>{
+  trSig='';
+  if(a==='set'){await setStop(t,'stop_loss_order',sv);await setStop(t,'take_profit_order',tv);return}
+  const r=await call('POST','/v2/orders','',{product_id:p.id,size:t.n,side:t.d>0?'sell':'buy',order_type:'market_order',reduce_only:true});
+  link(r.result.id,t.id);
+ });
 };
 q('go').onclick=()=>{order();calc()};
 for(const [b,v] of [['mkt','market_order'],['limit','limit_order']])q(b).onclick=()=>{
@@ -1762,7 +1828,7 @@ q('open').onclick=()=>{
   try{await candles(gen,3);if(++n%5===0&&!busy&&!drag&&!q('list').querySelector('[data-ok]'))await account()}catch(e){msg('⚠️ Update ruka: '+e.message)}
   const u=pos.reduce((s,x)=>{const pr=Object.values(prods).find(y=>y.id===x.product_id),m=x.product_id===p.id?mark:+x.mark_price;return pr&&m?s+(m-x.entry_price)*x.size*pr.contract_value:s},0);
   q('cap').innerHTML=equity==null?'Capital: API key daalo':`Capital ${money(equity)}<br>Current PnL ${col(u)}`;
-  q('upd').hidden=!myPos();closeBtn();if(!drag)calc();
+  q('upd').hidden=true;closeBtn();if(!drag)calc();
  },2000);
  setInterval(()=>{if(!panel.hidden&&!document.hidden&&mark&&!drag)place()},50);
 };
