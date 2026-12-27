@@ -1537,7 +1537,7 @@ if(document.documentElement.classList.contains('gated')){
 #tx-box{position:relative;height:58vh;height:58dvh;margin:0 -8px;overflow:hidden;background:#000}
 #tx-box,#tx-box *{touch-action:none}
 #tx-cl{display:block;width:100%;padding:14px;margin:8px 0;font-size:16px;font-weight:800;background:#dc2626;color:#fff;border:2px solid #ffd700;box-shadow:0 0 16px #ffd700cc}
-#tx-list [data-close]{background:#dc2626;color:#fff;border:2px solid #ffd700;box-shadow:0 0 10px #ffd700aa;font-weight:800;padding:8px 18px;margin-left:8px}#tx-ch{height:100%}
+#tx-list [data-close]{background:#dc2626;color:#fff;border:2px solid #ffd700;box-shadow:0 0 10px #ffd700aa;font-weight:800;padding:8px 18px;margin-left:8px}#tx-ch{height:100%}#tx-float{position:absolute;right:75px;top:6px;z-index:6;display:flex;gap:6px}#tx-float button{padding:8px 12px;font-weight:800;border-radius:8px;background:#dc2626;color:#fff;border:1px solid #ffd700}#tx-float #tx-pcancel{background:#374151}
 #tx-cap{position:absolute;left:6px;top:6px;z-index:4;background:#000c;border:1px solid #222d42;border-radius:6px;padding:3px 8px;pointer-events:none}
 .tx-h{position:absolute;left:4px;opacity:.92;z-index:5;transform:translateY(-50%);padding:6px 10px;border-radius:8px;color:#fff;font-size:11px;font-weight:700;white-space:nowrap;touch-action:none;cursor:ns-resize;background:#dc2626}
 #tx-tp{background:#15803d}
@@ -1553,7 +1553,7 @@ if(document.documentElement.classList.contains('gated')){
 <div class="r"><select id="tx-sym"></select><select id="tx-tf"><option>1m</option><option>5m</option><option selected>15m</option><option>1h</option><option>4h</option><option>1d</option></select><label><input type="checkbox" id="tx-demo" checked> Demo</label></div>
 <div id="tx-msg" role="status"></div>
 <div class="g"><div id="tx-main">
-<div id="tx-box"><div id="tx-ch"></div><div id="tx-cap"></div><div class="tx-h" id="tx-sl" hidden></div><div class="tx-h" id="tx-tp" hidden></div></div>
+<div id="tx-box"><div id="tx-ch"></div><div id="tx-cap"></div><div id="tx-float"><button id="tx-pclose" hidden></button><button id="tx-pcancel" hidden>✕ Preview hatao</button></div><div class="tx-h" id="tx-sl" hidden></div><div class="tx-h" id="tx-tp" hidden></div></div>
 <button id="tx-cl" hidden></button>
 <div class="r"><button id="tx-obuy" class="one">⚡ One tap Buy</button><button id="tx-osell" class="one">⚡ One tap Sell</button></div>
 <div class="r"><button id="tx-mkt" class="on">Market</button><button id="tx-limit">Limit</button> Lot <input id="tx-qty" type="number" min="1" step="1" value="1"></div>
@@ -1609,7 +1609,7 @@ const link=(order,trade)=>{const l=links();l[order]=String(trade);try{localStora
 let lev=0,trLines=[],trSig='',sel=null,sval=null;
 const TYPE={s:'stop_loss_order',t:'take_profit_order'};
 const selT=()=>sel&&p?openTrades().find(t=>t.id===sel):null;
-const pick_=id=>{sel=sel===id?null:id;sval=null;calc();place();msg(selT()?'Trade chuni gayi: SL/Target ko drag karke chhodo':'')};
+const pick_=id=>{arm=0;sel=sel===id?null:id;sval=null;calc();place();msg(selT()?'Trade chuni gayi: SL/Target ko drag karke chhodo':'')};
 function trades(){
  const l=links(),all=[];
  for(const f of [...fills].filter(f=>f.product_symbol===p.symbol).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at))){
@@ -1661,17 +1661,44 @@ function drawTrades(){
  }
  for(const r of rows){const e=q('trades').querySelector(`[data-id="${r.t.id}"] span`);if(e)e.innerHTML=col(pnl(r.t,mark));if(e)e.parentNode.style.borderColor=sel===r.t.id?'#ffd700':''}
 }
+function floating(){
+ const t=selT(),b=q('pclose');b.hidden=!t;q('pcancel').hidden=!arm;
+ if(!t){delete b.dataset.ok;return}
+ const num=openTrades().findIndex(x=>x.id===t.id)+1;
+ if(b.dataset.ok!==t.id)b.textContent=`✖ Close #${num} (${money(pnl(t,mark))})`;
+}
+function closeTrade(t){
+ return send(async()=>{
+  trSig='';
+  const r=await call('POST','/v2/orders','',{product_id:p.id,size:t.n,side:t.d>0?'sell':'buy',order_type:'market_order',reduce_only:true});
+  link(r.result.id,t.id);sel=null;
+ }).then(calc);
+}
+let armAt=0;
+function tapPreview(){
+ if(busy||loading||!mark)return;
+ if(arm&&Date.now()-armAt<600)return;
+ if(!arm){defaults();armAt=Date.now()}
+ order();calc();
+}
+q('pclose').onclick=()=>{
+ const t=selT(),b=q('pclose');if(!t)return;
+ if(b.dataset.ok!==t.id){b.dataset.ok=t.id;b.textContent='Pakka? dobara dabao';return}
+ delete b.dataset.ok;closeTrade(t);
+};
+q('pcancel').onclick=()=>{arm=0;msg('');calc();place()};
 function calc(){
  for(const [x,n] of [['buy','Buy'],['sell','Sell']])q('o'+x).textContent=arm&&side===x?`Pakka ${n}? dobara dabao`:`⚡ One tap ${n}`;
  if(!p||!mark)return;
  const value=entry()*qty()*p.contract_value;
  q('margin').textContent=lev?`Margin lagega ≈ ${money(value/lev)} (${lev}x) + entry fee ${money(fee(entry()))}`:'Margin: API key / leverage nahi mila';
  drawTrades();
+ floating();
  const e=entry(),row=(name,v)=>v?`<div>${name} @ ${v}: ${col(net(+v))} <small>fee ke baad · ${pts(+v)}</small></div>`:'';
  q('calc').innerHTML=`<div>Entry ≈ ${tick(e)} · Value ${money(e*qty()*p.contract_value)}</div><div>Entry fee (GST samet): <b>${money(fee(e))}</b></div><div>Entry + exit fee: <b>${money(2*fee(e))}</b></div>${row('SL pe',q('s').value)}${row('Target pe',q('t').value)}`;
  lines.forEach(l=>cs.removePriceLine(l));
  const sv=+q('s').value,tv=+q('t').value;
- lines=[[entry(),'#3b82f6','Preview'],[sv,'#eab308',sv?'Nayi SL '+pts(sv):''],[tv,'#14b8a6',tv?'Nayi TP '+pts(tv):'']].filter(x=>x[0]).map(([price,color,title])=>cs.createPriceLine({price,color,title,lineStyle:3}));
+ lines=[[entry(),'#3b82f6','Preview'],[sv,'#eab308',sv?'Nayi SL '+pts(sv):''],[tv,'#14b8a6',tv?'Nayi TP '+pts(tv):'']].filter(x=>arm&&x[0]).map(([price,color,title])=>cs.createPriceLine({price,color,title,lineStyle:3}));
  if(drag&&selT()){lines.forEach(l=>cs.removePriceLine(l));lines=[]}
  place();
 }
@@ -1681,7 +1708,7 @@ function place(){
   const set=tr&&+stopOf(tr.id,TYPE[i])?.stop_price;
   const v=tr?(drag===i&&sval)||set||tr.price*(1+tr.d*(i==='s'?-.005:.01)):+q(i).value;
   const y=v&&cs?cs.priceToCoordinate(v):null;
-  q(h).hidden=y==null;if(y==null)continue;
+  q(h).hidden=y==null||(!tr&&!arm);if(q(h).hidden)continue;
   const d=tr?(v-tr.price)*tr.d:0;
   const top=Math.min(Math.max(y,14),q('box').clientHeight-40)+'px';
   const text=tr?`↕ #${num} ${name} ${tick(v)} · ${d<0?'−':'+'}${Math.abs(d).toFixed(2)} pts · ${money(pnl(tr,v))}${set||drag===i?'':' (lagane ke liye drag karo)'}`:`↕ ${name} ${pts(v)} · ${money(net(v))}`;
@@ -1796,7 +1823,7 @@ for(const [b,v] of [['mkt','market_order'],['limit','limit_order']])q(b).onclick
 for(const x of ['buy','sell'])q('o'+x).onclick=()=>{
  if(busy||loading)return;
  if(side!==x)q(x).onclick();
- order();calc();
+ sel=null;tapPreview();place();
 };
 q('upd').onclick=()=>send(async()=>{
  const add={};
@@ -1839,7 +1866,9 @@ q('open').onclick=()=>{
  chart.subscribeClick(e=>{
   if(!e.point||!p)return;
   const near=openTrades().flatMap(t=>[t.price,stopOf(t.id,TYPE.s)?.stop_price,stopOf(t.id,TYPE.t)?.stop_price].filter(Boolean).map(v=>[t.id,Math.abs(cs.priceToCoordinate(+v)-e.point.y)])).sort((a,b)=>a[1]-b[1])[0];
-  if(near&&near[1]<16)pick_(near[0]);
+  if(near&&near[1]<16)return pick_(near[0]);
+  if(sel)return pick_(sel);
+  tapPreview();
  });
  init();
  setInterval(async()=>{
