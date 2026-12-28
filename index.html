@@ -76,6 +76,11 @@ body #tr#tr button{display:flex;flex-direction:column;align-items:stretch;min-wi
 body #tr#tr button.mup{border:2px solid #22c55e}
 body #tr#tr button.mdn{border:2px solid #ef4444}
 body #tr#tr button.msd{border:2px solid #eab308}
+#tr{display:flex;flex-direction:column;justify-content:flex-start}
+body #tr#tr button{flex:none;touch-action:manipulation}
+#tr .cv{display:none}
+body #tr#tr button[data-open] .cv{display:block;flex:none;height:62vh}
+#tr .ft{padding:10px 12px}
 #log details{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:0 10px;margin-top:6px}
 #log summary{padding:9px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #log p{margin:0 0 8px}
@@ -1174,6 +1179,18 @@ TF.forEach(t=>{
   round=0;tick();
  });
 });
+/* ek click: chart kholo/band karo · double click: main chart */
+let trTimer,trLast='';
+TF.forEach(t=>{$('tr'+t).onclick=()=>{
+ clearTimeout(trTimer);
+ if(trLast===t){trLast='';pick(t);tab('chart');return}
+ trLast=t;const b=$('tr'+t),was='open' in b.dataset;
+ if(!was){
+  TF.forEach(x=>delete $('tr'+x).dataset.open);b.dataset.open='';
+  requestAnimationFrame(()=>{if(b.d)mini(t,b.d,b.tr);b.scrollIntoView({block:'nearest'})});
+ }
+ trTimer=setTimeout(()=>{trLast='';if(was)delete b.dataset.open},350);
+}});
 $('sym').onchange=()=>{TF.forEach(t=>{const b=$('tr'+t);b.v?.chart.remove();b.v=b.d=null;b.textContent=t;b.className=''});stopReplay();put('sym',sym());state={};S=null;lastDraw=null;$('st').textContent='Strategy check ho rahi hai…';lastC=null;fit=true;round=0;clear(live);live.cs.setData([]);live.l9.setData([]);live.l15.setData([]);live.vs.setData([]);live.cs.setMarkers([]);$('info').textContent='Chart load ho raha hai…';quick();tick()};
 /* Trend tab kholte hi saare time frame refresh */
 document.querySelector('[data-tab="trend"]')?.addEventListener('click',()=>{round=0;requestAnimationFrame(()=>{trendOpen();tick()})});
@@ -1462,7 +1479,7 @@ function tab(n){
 }
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 for(const id of['rx','rlv'])$(id).addEventListener('click',()=>tab('chart'));
-for(const id of['tfs','tr'])$(id).addEventListener('click',e=>{if(e.target.closest('button')&&cur!=='draw')tab('chart')});
+for(const id of['tfs'])$(id).addEventListener('click',e=>{if(e.target.closest('button')&&cur!=='draw')tab('chart')});
 $('sym').addEventListener('change',()=>{if(cur==='replay')tab('chart')});
 /* screenshot viewer: sirf photo zoom hoti hai */
 let vz={s:1,x:0,y:0},vx_=null;const pts=new Map(),vb=$('vbox'),vi=$('vimg');
