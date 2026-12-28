@@ -1548,6 +1548,7 @@ if(document.documentElement.classList.contains('gated')){
 #tx-box,#tx-box *{touch-action:none}
 #tx-cl{display:none!important;width:100%;padding:14px;margin:8px 0;font-size:16px;font-weight:800;background:#dc2626;color:#fff;border:2px solid #ffd700;box-shadow:0 0 16px #ffd700cc}
 #tx-list [data-close]{background:#dc2626;color:#fff;border:2px solid #ffd700;box-shadow:0 0 10px #ffd700aa;font-weight:800;padding:8px 18px;margin-left:8px}#tx-ch{height:100%}#tx-float{position:absolute;left:6px;right:75px;top:64px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}#tx-chips{display:contents}#tx-float #tx-chips button{background:#1f2937}#tx-float #tx-chips button.on{background:#ffd700;color:#111}#tx-float button{padding:8px 12px;font-weight:800;border-radius:8px;background:#dc2626;color:#fff;border:1px solid #ffd700}#tx-float #tx-pcancel{background:#374151}
+#tx #tx-chips button{position:absolute;z-index:5;width:110px;height:34px;margin:0;padding:0;border:0;opacity:0;transform:translateY(-50%)}
 #tx-cap{position:absolute;left:6px;top:6px;z-index:4;background:#000c;border:1px solid #222d42;border-radius:6px;padding:3px 8px;pointer-events:none}
 .tx-h{position:absolute;left:4px;opacity:.92;z-index:5;transform:translateY(-50%);padding:6px 10px;border-radius:8px;color:#fff;font-size:11px;font-weight:700;white-space:nowrap;touch-action:none;cursor:ns-resize;background:#dc2626}
 #tx-tp{background:#15803d}
@@ -1563,7 +1564,7 @@ if(document.documentElement.classList.contains('gated')){
 <div class="r"><select id="tx-sym"></select><select id="tx-tf"><option>1m</option><option>5m</option><option selected>15m</option><option>1h</option><option>4h</option><option>1d</option></select><label><input type="checkbox" id="tx-demo" checked> Demo</label></div>
 <div id="tx-msg" role="status"></div>
 <div class="g"><div id="tx-main">
-<div id="tx-box"><div id="tx-ch"></div><div id="tx-cap"></div><div id="tx-float"><span id="tx-chips"></span><button id="tx-pclose" hidden></button><button id="tx-pcancel" hidden>✕ Preview hatao</button></div><div class="tx-h" id="tx-sl" hidden></div><div class="tx-h" id="tx-tp" hidden></div></div>
+<div id="tx-box"><div id="tx-ch"></div><div id="tx-cap"></div><span id="tx-chips"></span><div id="tx-float"><button id="tx-pclose" hidden></button><button id="tx-pcancel" hidden>✕ Preview hatao</button></div><div class="tx-h" id="tx-sl" hidden></div><div class="tx-h" id="tx-tp" hidden></div></div>
 <button id="tx-cl" hidden></button>
 <div class="r"><button id="tx-obuy" class="one">⚡ One tap Buy</button><button id="tx-osell" class="one">⚡ One tap Sell</button></div>
 <div class="r"><button id="tx-mkt" class="on">Market</button><button id="tx-limit">Limit</button> Lot <input id="tx-qty" type="number" min="1" step="1" value="1"></div>
@@ -1720,6 +1721,9 @@ function calc(){
  place();
 }
 function place(){
+ if(cs){const list=openTrades(),w=chart.priceScale('right').width();
+  [...q('chips').children].forEach(b=>{const t=list.find(x=>String(x.id)===b.dataset.id),y=t?cs.priceToCoordinate(+t.price):null;
+   b.hidden=y==null||y<0||y>q('box').clientHeight;if(!b.hidden){b.style.top=y+'px';b.style.right=w+'px'}})}
  const tr=selT(),num=tr?openTrades().findIndex(t=>t.id===tr.id)+1:0;
  for(const [h,i,name] of [['sl','s','SL'],['tp','t','Target']]){
   const set=tr&&+stopOf(tr.id,TYPE[i])?.stop_price;
