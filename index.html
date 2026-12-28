@@ -196,6 +196,9 @@ body{background:radial-gradient(120% 40% at 50% 0,#16213d 0,var(--bg) 70%) fixed
 .box{border-radius:18px;box-shadow:0 10px 24px -14px #2962ff}
 #list details{border-left:4px solid var(--k)}
 .tag{font-style:normal;font-size:10px;font-weight:700;color:var(--k);border:1px solid var(--k);border-radius:99px;padding:1px 7px;margin-right:6px}
+.c,.box{border:1px solid var(--ln)}.c{padding:14px}.g{gap:10px}
+input,button{border-radius:14px}h2{padding-left:10px;border-left:3px solid var(--go)}
+nav{border-radius:18px}nav button{border-radius:14px}
 </style></head><body>
 <header><h1>Delta Journal</h1><small id="st" role="status">Jude nahi hain</small></header>
 <form id="login">
@@ -1905,6 +1908,56 @@ q('demo').onchange=init;
 q('save').onclick=()=>{try{localStorage.setItem(slot(),JSON.stringify({k:q('k').value.trim(),s:q('sec').value.trim()}))}catch(e){}q('k').value=q('sec').value='';init()};
 q('del').onclick=()=>{try{localStorage.removeItem(slot())}catch(e){}init()};
 })();
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap">
+<style>
+/* ===== Naya design: sirf look, koi feature nahi badla ===== */
+:root{--bg:#070b14;--sf:#111a2c;--ln:#24324f;--tx:#eaf0fb;--mu:#8d9bb8;--ac:#3d6bff;--go:#ffc94d}
+body,button,select,input{font-family:Sora,system-ui,sans-serif}
+body:not(.glass){background:radial-gradient(90% 35% at 50% 0,color-mix(in srgb,var(--ac) 16%,transparent),transparent),var(--bg)}
+button,select{transition:background-color .15s,border-color .15s,transform .1s}
+button:active{transform:scale(.95)}
+header b{font-weight:800;background:linear-gradient(100deg,var(--go),#fff3c4 55%,var(--go));-webkit-background-clip:text;background-clip:text;color:transparent}
+header button,header select{font-weight:600;border-color:var(--ln)}
+#tfs{gap:3px;margin:2px 10px;padding:4px;border:1px solid var(--ln);border-radius:16px;background:color-mix(in srgb,var(--sf) 70%,transparent)}
+#tfs button,body.glass #tfs button{min-width:40px;padding:7px 0;border:0;border-radius:12px;background:none;box-shadow:none;backdrop-filter:none;color:var(--mu);font-weight:600}
+body #tfs button.on{background:linear-gradient(135deg,var(--go),#ffe29a)!important;color:#1b1300;font-weight:800;box-shadow:0 3px 12px color-mix(in srgb,var(--go) 45%,transparent)}
+#info{margin:6px 10px;padding:7px 12px;border-radius:12px;background:color-mix(in srgb,var(--sf) 65%,transparent);border-left:3px solid var(--go)}
+#top{padding:2px 10px 8px;gap:6px}
+#top button,#top select{font-size:12px;font-weight:600;border:1px solid var(--ln)}
+body #top button.on{background:color-mix(in srgb,var(--ac) 32%,var(--sf))!important;border-color:var(--ac)!important;color:#fff}
+#st:not([hidden]){margin:0 10px 8px;padding:10px 12px;border-radius:14px;background:var(--sf);border:1px solid var(--ln);max-height:22vh;overflow:auto}
+#cw{margin:0 6px;border:1px solid var(--ln);border-radius:16px;overflow:hidden}
+#fs.full #cw{margin:0;border-radius:0}
+#dbar button{border-radius:12px}
+body #dbar button.on{background:var(--ac)!important;color:#fff}
+#tabs{gap:2px;margin:6px 8px calc(6px + env(safe-area-inset-bottom));padding:5px;border:1px solid var(--ln);border-radius:22px;background:var(--sf);box-shadow:0 8px 28px #0008}
+#tabs button{min-width:0;font-weight:600;font-size:10px;border-radius:17px}
+#tabs svg{width:21px;height:21px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body #tabs button.on{background:color-mix(in srgb,var(--go) 17%,transparent)!important;color:var(--go);border-color:transparent!important}
+.panel h2{font-size:14px;font-weight:700;padding-left:10px;border-left:3px solid var(--go)}
+#tr{gap:8px}
+#tr button{padding:14px 6px;border-radius:16px;border:1px solid var(--ln);line-height:1.7}
+#log details{border:1px solid var(--ln);border-left:4px solid var(--go)}
+#coins button,#nt button,#p-more .row>button{border-radius:14px;padding:12px;font-weight:700}
+#inst{background:linear-gradient(135deg,var(--ac),#7b4dff);border:0;color:#fff}
+#em,#pw,#tx input,#tx select{border-radius:12px}
+#thm{border-radius:22px;padding:12px;gap:8px}
+#tx-open{box-shadow:0 8px 22px #000a;bottom:calc(92px + env(safe-area-inset-bottom))}
+#tx{background:radial-gradient(90% 30% at 50% 0,#1a2750,transparent),#070b14}
+#tx button{border-radius:12px;font-weight:700}
+#tx-box{border:1px solid #24324f;border-radius:16px;margin:0}
+#tx-margin:not(:empty),#tx-calc:not(:empty),#tx-list div,#tx details{background:#111a2c;border:1px solid #24324f;border-radius:14px;padding:10px 12px;margin:8px 0}
+#pt button,#pt span{border:0;border-radius:99px;box-shadow:0 4px 12px #0009}
+#rbar{margin:4px 8px;border:1px solid var(--ln);border-radius:18px}
+#view .row button,#tvx,#mkx{border-radius:99px;font-weight:700}
+#gate input,#gate button{border-radius:16px}
+@media(prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}}
+</style>
+<script>
+/* neeche wale tabs ke saaf icons */
+(()=>{const I={chart:'<path d="M6 3v3m0 9v4M4 6h4v9H4zM17 5v4m0 8v3M15 9h4v8h-4z"/>',draw:'<path d="M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3"/>',replay:'<path d="M11 7l-7 5 7 5zM20 7l-7 5 7 5z"/>',trend:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',delta:'<path d="M6 3h13v18H6zM6 3a2 2 0 00-2 2v14a2 2 0 002 2M10 8h5m-5 4h5"/>',alerts:'<path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/>',more:'<path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/>'};
+for(const[k,v]of Object.entries(I)){const e=document.querySelector('#tabs [data-tab="'+k+'"] span');if(e)e.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+v+'</svg>'}})();
 </script>
 </body>
 </html>
