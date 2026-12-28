@@ -59,13 +59,18 @@ main{flex:1;min-height:0;position:relative}
 .panel{position:absolute;inset:0;z-index:10;overflow:auto;background:var(--bg);padding:8px 10px 16px}
 h2{font-size:15px;margin:4px 0 8px}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
-#tr{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:12px}
-body #tr#tr button{display:flex;align-items:center;gap:8px;width:100%;height:auto;padding:6px 8px;border-radius:10px;text-align:left}
-#tr .tl{flex:0 0 84px;font-size:13px;line-height:1.5}#tr .tl b{display:block}
-#tr svg{flex:1;min-width:0;width:100%;height:78px}
-body #tr#tr button.mup{background:#22c55e26;border:2px solid #22c55e}
-body #tr#tr button.mdn{background:#ef444426;border:2px solid #ef4444}
-body #tr#tr button.msd{background:#eab30826;border:2px solid #eab308}
+#p-trend:not([hidden]){position:fixed;top:0;left:0;right:0;z-index:40;display:flex;flex-direction:column;margin:0;padding:8px;max-width:none;max-height:none;width:auto;overflow:auto;background:#000;border-radius:0}
+#p-trend h2{margin:0 0 6px}
+#tr{flex:1;display:grid;grid-template-columns:1fr;grid-auto-rows:62vh;gap:8px}
+@media(min-width:900px){#tr{grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(280px,1fr)}}
+body #tr#tr button{display:flex;flex-direction:column;align-items:stretch;min-width:0;min-height:0;height:auto;padding:0;border-radius:8px;overflow:hidden;background:#000;text-align:left}
+#tr .cv{flex:1;min-height:0;position:relative;pointer-events:none}
+#tr .cv>div{position:absolute;inset:0}
+#tr .ft{display:block;padding:6px 8px;font-size:12px;line-height:1.4;font-weight:400;color:#cbd5e1;white-space:normal}
+#tr .ft b{display:block;font-size:16px}
+body #tr#tr button.mup{border:2px solid #22c55e}
+body #tr#tr button.mdn{border:2px solid #ef4444}
+body #tr#tr button.msd{border:2px solid #eab308}
 #log details{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:0 10px;margin-top:6px}
 #log summary{padding:9px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #log p{margin:0 0 8px}
@@ -1095,20 +1100,34 @@ async function quick(){
  if(cache[k])draw(cache[k]);else $('info').textContent=t+' chart load ho raha hai…';
  try{const d=await load(s,t,300);if(s===sym()&&t===tf&&!R)draw(merge(k,d))}catch(e){}
 }
-/* ---- trend list ka mini chart: wahi aakhri 40 candle jinse trend nikalta hai ---- */
+/* ---- trend boxes: main chart jaisa poora chart + trend ki wajah highlight ---- */
 function mini(t,d,tr){
- const c=d.slice(-40),n=c.length,W=240,H=78,hi=Math.max(...c.map(x=>x.high)),lo=Math.min(...c.map(x=>x.low)),w=W/n,
- Y=v=>(6+(hi-v)/(hi-lo||1)*(H-12)).toFixed(1),col=tr>0?'#22c55e':tr<0?'#ef4444':'#eab308';
- let g=c.map((x,i)=>{const k=x.close>=x.open?'#22c55e':'#ef4444',m=((i+.5)*w).toFixed(1);
-  return `<path d="M${m} ${Y(x.high)}V${Y(x.low)}" stroke="${k}"/><rect x="${(i*w+w*.18).toFixed(1)}" y="${Y(Math.max(x.open,x.close))}" width="${(w*.64).toFixed(1)}" height="${Math.max(1,Math.abs(Y(x.open)-Y(x.close))).toFixed(1)}" fill="${k}"/>`}).join('');
- if(tr){
-  const mx=(n-1)/2,my=c.reduce((a,x)=>a+x.close,0)/n;
-  let xy=0,xx=0;c.forEach((x,i)=>{xy+=(i-mx)*(x.close-my);xx+=(i-mx)**2});
-  const m=xy/xx;
-  g+=`<path d="M${w/2} ${Y(my-m*mx)}L${W-w/2} ${Y(my+m*mx)}" stroke="${col}" stroke-width="4" stroke-linecap="round" fill="none"/>`;
- }else g+=`<rect x="1" y="6" width="${W-2}" height="${H-12}" fill="${col}" fill-opacity=".14" stroke="${col}" stroke-width="2" stroke-dasharray="6 4"/>`;
- const b=$('tr'+t);b.className=tr>0?'mup':tr<0?'mdn':'msd';
- b.innerHTML=`<span class="tl">${t}<b class="${TN[tr][1]}">${tr>0?'▲':tr<0?'▼':'↔'} ${TN[tr][0]}</b></span><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${g}</svg>`;
+ const b=$('tr'+t);b.d=d;b.tr=tr;b.className=tr>0?'mup':tr<0?'mdn':'msd';
+ if($('p-trend').hidden)return;
+ if(!b.v){
+  b.innerHTML='<span class="cv"><div></div></span><span class="ft"></span>';
+  b.v=make(b.querySelector('.cv>div'),{autoSize:true,handleScroll:false,handleScale:false},10);
+  b.v.hl=b.v.chart.addHistogramSeries({priceScaleId:'hl',lastValueVisible:false,priceLineVisible:false});
+  b.v.chart.priceScale('hl').applyOptions({scaleMargins:{top:0,bottom:0}});
+ }
+ const v=b.v;draw(d,v);
+ /* wajah: wahi 40 band candle jinse trend() faisla karta hai */
+ const closed=d.slice(0,-1).slice(-300),w=closed.slice(-40),n=w.length,A=atr(closed),mx=(n-1)/2,my=w.reduce((a,c)=>a+c.close,0)/n;
+ let xy=0,xx=0,yy=0;w.forEach((c,i)=>{xy+=(i-mx)*(c.close-my);xx+=(i-mx)**2;yy+=(c.close-my)**2});
+ const m=xy/xx,move=m*n/A,fitp=Math.round(yy?xy*xy/(xx*yy)*100:0),col=tr>0?'#22c55e':tr<0?'#ef4444':'#eab308';
+ v.hl.setData(w.map(c=>({time:c.time,value:1,color:col+'26'})));
+ const add=(f,o)=>{const l=v.chart.addLineSeries({...flat,color:col,...o});l.setData([0,n-1].map(i=>({time:w[i].time,value:f(i)})));v.extra.push(l)};
+ add(i=>my+m*(i-mx),{lineWidth:4});
+ if(!tr){const hi=Math.max(...w.map(c=>c.high)),lo=Math.min(...w.map(c=>c.low));add(()=>hi,{lineWidth:2,lineStyle:2});add(()=>lo,{lineWidth:2,lineStyle:2})}
+ const size=Math.abs(move).toFixed(1),why=tr?`Price ${size} ATR ${tr>0?'upar':'neeche'} gaya, chaal ${fitp}% seedhi`
+  :[Math.abs(move)<=2?`move sirf ${size} ATR (2 se zyada chahiye)`:'',fitp<=35?`chaal sirf ${fitp}% seedhi (35% se zyada chahiye)`:''].filter(Boolean).join(', ')||'Saaf trend nahi';
+ b.querySelector('.ft').innerHTML=`<b class="${TN[tr][1]}">${t} · ${tr>0?'▲':tr<0?'▼':'↔'} ${TN[tr][0]}</b>Wajah: ${why}`;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>v.chart.timeScale().setVisibleLogicalRange({from:d.length-80,to:d.length+3})));
+}
+function trendOpen(){
+ const p=$('p-trend');if(p.hidden)return;
+ p.style.bottom=Math.max(0,innerHeight-$('tabs').getBoundingClientRect().top)+'px';
+ TF.forEach(t=>{const b=$('tr'+t);if(b.d)mini(t,b.d,b.tr)});
 }
 async function tick(){
  if(busy||R||(document.hidden||document.getElementById('tx')?.hidden===false))return;busy=true;
@@ -1139,9 +1158,10 @@ TF.forEach(t=>{
   round=0;tick();
  });
 });
-$('sym').onchange=()=>{TF.forEach(t=>{const b=$('tr'+t);b.textContent=t;b.className=''});stopReplay();put('sym',sym());state={};S=null;lastDraw=null;$('st').textContent='Strategy check ho rahi hai…';lastC=null;fit=true;round=0;clear(live);live.cs.setData([]);live.l9.setData([]);live.l15.setData([]);live.vs.setData([]);live.cs.setMarkers([]);$('info').textContent='Chart load ho raha hai…';quick();tick()};
+$('sym').onchange=()=>{TF.forEach(t=>{const b=$('tr'+t);b.v?.chart.remove();b.v=b.d=null;b.textContent=t;b.className=''});stopReplay();put('sym',sym());state={};S=null;lastDraw=null;$('st').textContent='Strategy check ho rahi hai…';lastC=null;fit=true;round=0;clear(live);live.cs.setData([]);live.l9.setData([]);live.l15.setData([]);live.vs.setData([]);live.cs.setMarkers([]);$('info').textContent='Chart load ho raha hai…';quick();tick()};
 /* Trend tab kholte hi saare time frame refresh */
-document.querySelector('[data-tab="trend"]')?.addEventListener('click',()=>{round=0;tick()});
+document.querySelector('[data-tab="trend"]')?.addEventListener('click',()=>{round=0;requestAnimationFrame(()=>{trendOpen();tick()})});
+addEventListener('resize',trendOpen);
 navigator.serviceWorker?.register('sw.js').catch(()=>{});
 ['gesturestart','gesturechange'].forEach(t=>$('wrap').addEventListener(t,e=>e.preventDefault(),{passive:false}));
 $('wrap').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
