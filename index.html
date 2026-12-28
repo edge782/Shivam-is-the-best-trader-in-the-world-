@@ -42,6 +42,7 @@ main{flex:1;min-height:0;position:relative}
 #lwc *{touch-action:none}
 #ov{position:absolute;inset:0;z-index:5;touch-action:none;cursor:crosshair}
 #sel{position:absolute;border:1px solid #60a5fa;background:#2563eb33}
+#rng{position:absolute;z-index:4;left:6px;top:32px;pointer-events:none;background:#000;border:1px solid #facc15;color:#facc15;border-radius:4px;padding:2px 6px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;white-space:pre}
 #cd{position:absolute;z-index:4;left:6px;top:6px;pointer-events:none;background:#000;border:1px solid #60a5fa;border-radius:4px;padding:1px 5px;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #dr{position:absolute;left:0;top:0;z-index:3;overflow:hidden;pointer-events:none;touch-action:none}
 #dr.act{pointer-events:auto;cursor:crosshair}
@@ -716,6 +717,15 @@ function volume(chart){
 }
 const live=make($('lwc'),{autoSize:true},10),DPR=window.devicePixelRatio||1,snap=make($('shot'),{width:Math.round(3840/DPR),height:Math.round(2160/DPR)},36/DPR);
 const thick=s=>s.applyOptions({lineWidth:Math.max(1,Math.round(5/DPR))});
+/* ---- Candle range (High - Low, wick samet) + free crosshair ---- */
+live.chart.applyOptions({crosshair:{mode:0}});
+const rng=document.createElement('div');rng.id='rng';rng.hidden=true;$('wrap').append(rng);
+live.chart.subscribeCrosshairMove(p=>{
+ const c=p.point&&p.time!==undefined&&p.seriesData.get(live.cs);
+ rng.hidden=!c;if(!c)return;
+ const f=v=>live.cs.priceFormatter().format(v);
+ rng.textContent=`Range: ${f(c.high-c.low)} points  (H ${f(c.high)} · L ${f(c.low)})`;
+});
 function clear(v){v.extra.forEach(x=>v.chart.removeSeries(x));v.lines.forEach(x=>v.cs.removePriceLine(x));v.extra=[];v.lines=[]}
 /* ---- EMA touch candle: 9+15 dono: greenyellow/orange, sirf 9: bluish/reddish purple ---- */
 function emaSignal(c,a,b){
