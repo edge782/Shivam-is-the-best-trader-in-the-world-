@@ -10,7 +10,7 @@ addEventListener('error',e=>{const t=e.target,m=t?.tagName==='SCRIPT'?'Library l
 <title>EDGEonTOP(Rudra)</title>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <style>
-:root{--bg:#0a0e16;--sf:#131a28;--ln:#222d42;--tx:#dde4f0;--mu:#8592aa;--ac:#2962ff;--go:#f0b43c}
+:root{--bg:#000000;--sf:#111419;--ln:#262b33;--tx:#dde4f0;--mu:#8592aa;--ac:#2962ff;--go:#f0b43c}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 body{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font:13px/1.35 system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
@@ -140,7 +140,7 @@ if(!(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode
 </head>
 <body>
 <div id="gate"><h1>✨ Shivam is the best trader in the whole world ✨</h1><button id="gopen">Log in</button><div id="gform" hidden></div></div>
-<header><div class="ttl"><b>EDGEonTOP(Rudra) v6</b><small id="when"></small></div><button id="thb" title="Themes" aria-label="Themes">🎨</button><select id="sym" aria-label="Coin"><option>BTCUSDT</option><option>ETHUSDT</option><option>XAUUSDT</option></select></header>
+<header><div class="ttl"><b>EDGEonTOP(Rudra) v8</b><small id="when"></small></div><button id="thb" title="Themes" aria-label="Themes">🎨</button><select id="sym" aria-label="Coin"><option>BTCUSDT</option><option>ETHUSDT</option><option>XAUUSDT</option></select></header>
 <div id="tfs"></div>
 <div id="info" aria-live="polite">Chart load ho raha hai…</div>
 <main>
@@ -160,7 +160,7 @@ if(!(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode
 <html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Delta Journal</title>
 <style>
-:root{--bg:#0a0e16;--sf:#131a28;--ln:#222d42;--tx:#dde4f0;--mu:#8592aa;--ac:#2962ff;--go:#f0b43c}
+:root{--bg:#000000;--sf:#111419;--ln:#262b33;--tx:#dde4f0;--mu:#8592aa;--ac:#2962ff;--go:#f0b43c}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
 html,body{touch-action:pan-x pan-y}
 body{background:var(--bg);color:var(--tx);font:13px/1.45 system-ui,sans-serif;padding:0 10px calc(84px + env(safe-area-inset-bottom));max-width:640px;margin:auto}
@@ -196,9 +196,6 @@ body{background:radial-gradient(120% 40% at 50% 0,#16213d 0,var(--bg) 70%) fixed
 .box{border-radius:18px;box-shadow:0 10px 24px -14px #2962ff}
 #list details{border-left:4px solid var(--k)}
 .tag{font-style:normal;font-size:10px;font-weight:700;color:var(--k);border:1px solid var(--k);border-radius:99px;padding:1px 7px;margin-right:6px}
-.c,.box{border:1px solid var(--ln)}.c{padding:14px}.g{gap:10px}
-input,button{border-radius:14px}h2{padding-left:10px;border-left:3px solid var(--go)}
-nav{border-radius:18px}nav button{border-radius:14px}
 </style></head><body>
 <header><h1>Delta Journal</h1><small id="st" role="status">Jude nahi hain</small></header>
 <form id="login">
@@ -869,6 +866,7 @@ const THEMES={Original:null,
  Rose:['#1a0914','#2c1023','#5a2447','#db2777','#f9a8d4','#10040b'],
  Midnight:['#050a1f','#0c1535','#1d2d66','#3b82f6','#e2e8f0','#02061a']};
 const VARS=['--bg','--sf','--ln','--ac','--go'];
+if(!get('v8seen',false)){put('theme','Original');put('glassSeen',true);put('v8seen',true)}
 let theme=get('glassSeen',false)?get('theme','Original'):'Glass';put('glassSeen',true);put('theme',theme);if(!(theme in THEMES))theme='Original';
 function paintDoc(doc){
  const t=THEMES[theme];VARS.forEach((v,i)=>t?doc.documentElement.style.setProperty(v,t[i]):doc.documentElement.style.removeProperty(v));
@@ -1909,55 +1907,45 @@ q('save').onclick=()=>{try{localStorage.setItem(slot(),JSON.stringify({k:q('k').
 q('del').onclick=()=>{try{localStorage.removeItem(slot())}catch(e){}init()};
 })();
 </script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap">
 <style>
-/* ===== Naya design: sirf look, koi feature nahi badla ===== */
-:root{--bg:#070b14;--sf:#111a2c;--ln:#24324f;--tx:#eaf0fb;--mu:#8d9bb8;--ac:#3d6bff;--go:#ffc94d}
-body,button,select,input{font-family:Sora,system-ui,sans-serif}
-body:not(.glass){background:radial-gradient(90% 35% at 50% 0,color-mix(in srgb,var(--ac) 16%,transparent),transparent),var(--bg)}
-button,select{transition:background-color .15s,border-color .15s,transform .1s}
-button:active{transform:scale(.95)}
-header b{font-weight:800;background:linear-gradient(100deg,var(--go),#fff3c4 55%,var(--go));-webkit-background-clip:text;background-clip:text;color:transparent}
-header button,header select{font-weight:600;border-color:var(--ln)}
-#tfs{gap:3px;margin:2px 10px;padding:4px;border:1px solid var(--ln);border-radius:16px;background:color-mix(in srgb,var(--sf) 70%,transparent)}
-#tfs button,body.glass #tfs button{min-width:40px;padding:7px 0;border:0;border-radius:12px;background:none;box-shadow:none;backdrop-filter:none;color:var(--mu);font-weight:600}
-body #tfs button.on{background:linear-gradient(135deg,var(--go),#ffe29a)!important;color:#1b1300;font-weight:800;box-shadow:0 3px 12px color-mix(in srgb,var(--go) 45%,transparent)}
-#info{margin:6px 10px;padding:7px 12px;border-radius:12px;background:color-mix(in srgb,var(--sf) 65%,transparent);border-left:3px solid var(--go)}
-#top{padding:2px 10px 8px;gap:6px}
-#top button,#top select{font-size:12px;font-weight:600;border:1px solid var(--ln)}
-body #top button.on{background:color-mix(in srgb,var(--ac) 32%,var(--sf))!important;border-color:var(--ac)!important;color:#fff}
-#st:not([hidden]){margin:0 10px 8px;padding:10px 12px;border-radius:14px;background:var(--sf);border:1px solid var(--ln);max-height:22vh;overflow:auto}
-#cw{margin:0 6px;border:1px solid var(--ln);border-radius:16px;overflow:hidden}
-#fs.full #cw{margin:0;border-radius:0}
-#dbar button{border-radius:12px}
-body #dbar button.on{background:var(--ac)!important;color:#fff}
-#tabs{gap:2px;margin:6px 8px calc(6px + env(safe-area-inset-bottom));padding:5px;border:1px solid var(--ln);border-radius:22px;background:var(--sf);box-shadow:0 8px 28px #0008}
-#tabs button{min-width:0;font-weight:600;font-size:10px;border-radius:17px}
-#tabs svg{width:21px;height:21px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-body #tabs button.on{background:color-mix(in srgb,var(--go) 17%,transparent)!important;color:var(--go);border-color:transparent!important}
-.panel h2{font-size:14px;font-weight:700;padding-left:10px;border-left:3px solid var(--go)}
-#tr{gap:8px}
-#tr button{padding:14px 6px;border-radius:16px;border:1px solid var(--ln);line-height:1.7}
-#log details{border:1px solid var(--ln);border-left:4px solid var(--go)}
-#coins button,#nt button,#p-more .row>button{border-radius:14px;padding:12px;font-weight:700}
-#inst{background:linear-gradient(135deg,var(--ac),#7b4dff);border:0;color:#fff}
-#em,#pw,#tx input,#tx select{border-radius:12px}
-#thm{border-radius:22px;padding:12px;gap:8px}
-#tx-open{box-shadow:0 8px 22px #000a;bottom:calc(92px + env(safe-area-inset-bottom))}
-#tx{background:radial-gradient(90% 30% at 50% 0,#1a2750,transparent),#070b14}
-#tx button{border-radius:12px;font-weight:700}
-#tx-box{border:1px solid #24324f;border-radius:16px;margin:0}
-#tx-margin:not(:empty),#tx-calc:not(:empty),#tx-list div,#tx details{background:#111a2c;border:1px solid #24324f;border-radius:14px;padding:10px 12px;margin:8px 0}
-#pt button,#pt span{border:0;border-radius:99px;box-shadow:0 4px 12px #0009}
-#rbar{margin:4px 8px;border:1px solid var(--ln);border-radius:18px}
-#view .row button,#tvx,#mkx{border-radius:99px;font-weight:700}
-#gate input,#gate button{border-radius:16px}
-@media(prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}}
+/* Option B: pro trading layout */
+:root{--go:#19d3a2}
+header{padding:10px 12px}
+header #sym{order:-1;font-size:16px;font-weight:800;padding:9px 6px}
+header b{color:var(--go);font-size:12px!important}
+#tfs{gap:0;padding:0 8px;border-bottom:1px solid var(--ln)}
+body #tfs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:11px 0;color:var(--mu);box-shadow:none}
+body #tfs button.on{border-bottom-color:var(--go);color:var(--tx);background:none!important;font-weight:800}
+#info{padding:6px 12px}
+#fs{display:grid;grid-template-columns:52px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto}
+#fs #top{grid-column:1;grid-row:1/4;flex-direction:column;justify-content:flex-start;align-items:center;gap:3px;padding:4px 2px;overflow-x:hidden;overflow-y:auto;min-height:0;border-right:1px solid var(--ln);scrollbar-width:none}
+#fs #top :is(button,select){flex:none;width:48px;min-height:42px;padding:3px 1px;border-radius:10px;font-size:10px;line-height:1.35;white-space:normal;text-align:center;background:none;border:0}
+#fs #top button.on{background:color-mix(in srgb,var(--go) 18%,transparent)!important;color:var(--go)}
+#st{grid-column:2;grid-row:1;max-height:20vh;overflow:auto;padding:4px 8px}
+#dmsg{grid-column:2;grid-row:2}
+#cw{grid-column:2;grid-row:3;min-height:0;border:0}
+#rp{grid-column:1/-1;grid-row:4}
+#fs #pt{grid-column:1/-1;grid-row:5;position:static;min-height:64px;padding:7px 100px 7px 10px;gap:8px;border-top:1px solid var(--ln);min-width:0}
+#fs #pt button{flex:1;height:48px;border:0;border-radius:12px;font-size:15px;font-weight:800}
+#fs #pt .b{background:#19d3a2;color:#00130d}
+#fs #pt .s{background:#ff5468;color:#1f0005}
+#fs #pt span{order:3;max-width:80px;font-size:10px;overflow:hidden;background:none;color:var(--mu);padding:0}
+#tx-open{right:8px;width:88px;height:48px;padding:0;border-radius:12px;font-size:12px;bottom:calc(72px + env(safe-area-inset-bottom));background:#2962ff}
+body:has(#fs.full) #tx-open{bottom:calc(8px + env(safe-area-inset-bottom))}
+#tabs{gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--ln)}
+#tabs [data-tab="draw"]{display:none}
+body #tabs button.on{background:none!important;color:var(--go);border-color:transparent}
+#tx{background:#000}
 </style>
 <script>
-/* neeche wale tabs ke saaf icons */
-(()=>{const I={chart:'<path d="M6 3v3m0 9v4M4 6h4v9H4zM17 5v4m0 8v3M15 9h4v8h-4z"/>',draw:'<path d="M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3"/>',replay:'<path d="M11 7l-7 5 7 5zM20 7l-7 5 7 5z"/>',trend:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',delta:'<path d="M6 3h13v18H6zM6 3a2 2 0 00-2 2v14a2 2 0 002 2M10 8h5m-5 4h5"/>',alerts:'<path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/>',more:'<path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/>'};
-for(const[k,v]of Object.entries(I)){const e=document.querySelector('#tabs [data-tab="'+k+'"] span');if(e)e.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+v+'</svg>'}})();
+/* Buy/Sell neeche, Draw side patti me */
+(()=>{const fs=document.getElementById('fs');fs.append(document.getElementById('pt'));
+const b=document.createElement('button');b.id='drawb';b.innerHTML='✏️<br>Draw';
+document.getElementById('top').prepend(b);
+const bar=document.getElementById('dbar');
+b.onclick=()=>{if(bar.classList.contains('min'))tab('draw');else{setTool('');bar.classList.add('min');cur='chart'}};
+new MutationObserver(()=>b.className=bar.classList.contains('min')?'':'on').observe(bar,{attributes:true,attributeFilter:['class']});
+})();
 </script>
 </body>
 </html>
