@@ -62,10 +62,10 @@ h2{font-size:15px;margin:4px 0 8px}
 #p-trend:not([hidden]){position:fixed;top:0;left:0;right:0;z-index:40;display:flex;flex-direction:column;margin:0;padding:8px;max-width:none;max-height:none;width:auto;overflow:auto;background:#000;border-radius:0}
 #p-trend h2{margin:0 0 6px}
 #trw{flex:1;display:flex;flex-direction:column;gap:8px}
-#coins{display:flex;gap:6px;overflow:auto;flex:none}
-#coins button{flex:none;padding:8px 12px;border-radius:8px;border:1px solid #334155;background:#0a0a0a;color:#e2e8f0;text-align:left}
-#coins button.on{border-color:#22c55e;background:#22c55e26;font-weight:700}
-@media(min-width:900px){#trw{flex-direction:row}#coins{flex-direction:column;width:120px}}
+#trcoins{display:flex;gap:6px;overflow:auto;flex:none}
+#trcoins button{flex:none;padding:8px 12px;border-radius:8px;border:1px solid #334155;background:#0a0a0a;color:#e2e8f0;text-align:left}
+#trcoins button.on{border-color:#22c55e;background:#22c55e26;font-weight:700}
+@media(min-width:900px){#trw{flex-direction:row}#trcoins{flex-direction:column;width:120px}}
 #tr{flex:1;min-width:0;display:grid;grid-template-columns:1fr;grid-auto-rows:62vh;gap:8px}
 @media(min-width:900px){#tr{grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(280px,1fr)}}
 body #tr#tr button{display:flex;flex-direction:column;align-items:stretch;min-width:0;min-height:0;height:auto;padding:0;border-radius:8px;overflow:hidden;background:#000;text-align:left}
@@ -1127,7 +1127,7 @@ function mini(t,d,tr){
  requestAnimationFrame(()=>requestAnimationFrame(()=>v.chart.timeScale().setVisibleLogicalRange({from:d.length-80,to:d.length+3})));
 }
 /* side wali coin list: header ke symbol select se hi banti hai */
-const coins=document.createElement('div'),trw=document.createElement('div');coins.id='coins';trw.id='trw';
+const coins=document.createElement('div'),trw=document.createElement('div');coins.id='trcoins';trw.id='trw';
 $('tr').before(trw);trw.append(coins,$('tr'));
 function coinPaint(){[...coins.children].forEach(b=>b.className=b.dataset.s===sym()?'on':'')}
 [...$('sym').options].forEach(o=>{
