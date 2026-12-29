@@ -879,6 +879,20 @@ fm.onclick=e=>e.stopPropagation();
 document.addEventListener('pointerdown',e=>{if(!fm.contains(e.target)&&e.target!==fab)fmShow(false)},true);
 fab.textContent=tf;
 setInterval(()=>{if(fab.textContent!==tf)fab.textContent=tf},300);
+/* ---- drawing: side patti ki jagah neeche gol button, tools popup mein ---- */
+const css=document.createElement('style');
+css.textContent='#drawb{display:none!important}#cw{position:relative}#cw>#dbar{position:absolute;z-index:9;left:50%;bottom:78px;transform:translateX(-50%);width:232px;max-height:65%;display:grid;grid-template-columns:repeat(4,48px);justify-content:center;gap:6px;padding:8px;overflow-y:auto;border:1px solid #333;border-radius:14px;background:#0b0f17}#cw>#dbar.min{display:none}#cw>#dbar hr{display:none}#cw>#dbar button{width:48px;height:42px;color:#fff}#cw>#dbar button.on{color:var(--ac);background:#1c2844}';
+document.head.append(css);
+const dbar=$('dbar'),dfab=document.createElement('button');
+$('cw').append(dbar,dfab);
+dfab.textContent='✏️';dfab.setAttribute('aria-label','Drawing tools');
+dfab.style.cssText=fab.style.cssText+';left:calc(50% - 52px);font-size:17px';
+dfab.onpointerdown=dbar.onpointerdown=e=>e.stopPropagation();
+dfab.onclick=e=>{e.stopPropagation();fmShow(false);if(dbar.classList.contains('min'))tab('draw');else dbar.classList.add('min')};
+dbar.addEventListener('click',e=>{if(e.target.closest('button'))dbar.classList.add('min')});
+fab.addEventListener('click',()=>dbar.classList.add('min'));
+/* koi tool chalu ho to gola neela */
+setInterval(()=>{dfab.style.background=dbar.querySelector('button.on')?.dataset.t?'#1d4ed8':'#000d'},300);
 $('mtf').onclick=()=>{mtfOn=!mtfOn;put('mtf',mtfOn);mtfPaint();if(lastDraw)mtf(lastDraw[0]);if(mtfOn&&!R){round=0;tick()}};
 mtfPaint();
 function draw(full,v=live,a){
