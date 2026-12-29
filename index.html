@@ -834,10 +834,15 @@ const mbtn=Object.keys(MSEC).map(t=>{
   b.onclick=()=>{mtfSel[t]=mtfSel[t]===false;put('mtfs',mtfSel);mtfPaint();if(lastDraw)mtf(lastDraw[0])};
   return[t,b];
 });
+let mtfMin=get('mtfmin',true);
+const mmin=document.createElement('button');mrow.prepend(mmin);
+mmin.style.cssText='grid-column:1/-1;justify-self:start;min-height:0;padding:3px 10px;font-size:11px';
+mmin.onclick=()=>{mtfMin=!mtfMin;put('mtfmin',mtfMin);mtfPaint()};
 function mtfPaint(){
+  mmin.textContent=mtfMin?'▸ EMA list kholein':'▾ EMA list chhupayein';mmin.setAttribute('aria-expanded',!mtfMin);
   $('mtf').className=mtfOn?'on':'';mrow.style.display=mtfOn?'grid':'none';
   mbtn.forEach(([t,b])=>{const v=mtfSel[t]!==false;const m=mval[t],f=p=>m?.[p]!=null?live.cs.priceFormatter().format(m[p]):'-';
-    b.textContent=(v?'✓ ':'✕ ')+t+(v||t===tf?`  ${f(9)} / ${f(15)}`:'');b.setAttribute('aria-pressed',v);b.style.cssText=`border:1px solid ${MCOL[t]};opacity:${v?1:.4}`});
+    b.textContent=(v?'✓ ':'✕ ')+t+(v||t===tf?`  ${f(9)} / ${f(15)}`:'');b.setAttribute('aria-pressed',v);b.style.cssText=`border:1px solid ${MCOL[t]};opacity:${v?1:.4};min-height:0;margin:0;padding:3px 4px;line-height:1.3;display:${mtfMin?'none':'block'}`});
 }
 $('mtf').onclick=()=>{mtfOn=!mtfOn;put('mtf',mtfOn);mtfPaint();if(lastDraw)mtf(lastDraw[0]);if(mtfOn&&!R){round=0;tick()}};
 mtfPaint();
