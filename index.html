@@ -1825,7 +1825,12 @@ function trades(){
   const d=f.side==='buy'?1:-1,id=String(f.order_id??f.id);let n=+f.size;
   const opp=all.filter(t=>t.d!==d&&t.n>0).sort((a,b)=>(b.id===l[id])-(a.id===l[id]));
   for(const t of opp){const c=Math.min(n,t.n);t.n-=c;n-=c;if(!n)break}
-  if(n){const t=all.find(t=>t.id===id&&t.d===d);if(t){t.price=(t.price*t.size+n*f.price)/(t.size+n);t.n+=n;t.size+=n}else all.push({id,d,n,size:n,price:+f.price})}
+  if(n){
+   const at=+new Date(f.created_at),has=x=>Object.values(l).includes(x);
+   let t=all.find(t=>t.id===id&&t.d===d);
+   /* ek hi order ke tukde (40+20) ek hi trade rahein */
+   if(!t){const x=all[all.length-1];if(x&&x.d===d&&x.n>0&&at-x.at<=1500&&!(has(x.id)&&has(id))){t=x;if(has(id))t.id=id}}
+   if(t){t.at=at;t.price=(t.price*t.size+n*f.price)/(t.size+n);t.n+=n;t.size+=n}else all.push({id,d,n,size:n,price:+f.price,at})}
  }
  return all;
 }
