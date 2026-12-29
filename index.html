@@ -923,7 +923,7 @@ setInterval(()=>{zb.style.background=zm.classList.contains('on')?'#1d4ed8':'#000
 const tray=document.createElement('div');$('cw').append(tray);
 tray.style.cssText='position:absolute;z-index:8;left:0;bottom:34px;display:flex;flex-direction:column;gap:5px';
 let hidden=get('fabmin',{});
-[[dfab,'d',-78,()=>'✏️'],[fab,'t',-26,()=>fab.textContent],[zb,'z',26,()=>'🔍'],[zfab,'f',78,()=>'⛶']].forEach(([b,id,x,label])=>{
+[[dfab,'d',-120,()=>'✏️'],[fab,'t',-72,()=>fab.textContent],[zb,'z',-24,()=>'🔍'],[zfab,'f',24,()=>'⛶']].forEach(([b,id,x,label])=>{
   b.style.left=`calc(50% + ${x}px)`;b.style.touchAction='none';
   const tab=document.createElement('button');tray.append(tab);
   tab.setAttribute('aria-label','Gola wapas layein');
@@ -1686,65 +1686,6 @@ navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.shot)openAler
 try{if(location.hash.startsWith('#shot=')){const x=JSON.parse(decodeURIComponent(location.hash.slice(6)));history.replaceState(null,'',location.pathname+location.search);openAlert(x)}}catch(e){}
 </script>
 <style>
-#pt{position:absolute;left:6px;bottom:32px;z-index:8;display:flex;gap:6px;align-items:center}
-#pt button{font-weight:700;padding:5px 12px}
-#pt .b{background:#16a34a;color:#fff}#pt .s{background:#dc2626;color:#fff}
-#pt span{background:#000c;border-radius:6px;padding:3px 7px;font-weight:700}
-.ph{position:absolute;right:70px;z-index:8;height:28px;margin-top:-14px;padding:0 9px;border-radius:99px;display:flex;align-items:center;color:#fff;font-weight:700;font-size:11px;touch-action:none;cursor:ns-resize;white-space:nowrap}
-</style>
-<script>
-(()=>{
-const wrap=$('wrap'),el=(tag,p)=>p.appendChild(document.createElement(tag));
-const bar=el('div',wrap);bar.id='pt';
-const buy=el('button',bar),sell=el('button',bar),close=el('button',bar),info=el('span',bar);
-buy.textContent='Buy';buy.className='b';sell.textContent='Sell';sell.className='s';close.textContent='✕ Close';
-const COL={e:'#2962ff',sl:'#dc2626',tp:'#16a34a'},NAME={e:'Entry',sl:'⇅ SL',tp:'⇅ Target'};
-const all=get('paper',{}),H={},L={};let drag=null,note='';
-for(const k in COL){H[k]=el('div',wrap);H[k].className='ph';H[k].style.background=COL[k];if(k==='e')H[k].style.cssText+=';pointer-events:none'}
-const last=()=>live.cs.data().at(-1)?.close,save=()=>put('paper',all);
-const pl=(p,x)=>(x-p.e)*p.d*p.q;
-const txt=v=>(v<0?'-$':'+$')+Math.abs(v).toFixed(2);
-function open(d){
- const c=last(),q=Number(prompt('Practice quantity (coin/ounce me)',sym()==='BTCUSDT'?'0.01':'1'));
- if(!c||!(q>0))return;
- const gap=c*.003;all[sym()]={d,q,e:c,sl:c-d*gap,tp:c+d*gap*2};note='';save();
-}
-function exit(x,why){const p=all[sym()];note=why+' '+txt(pl(p,x));delete all[sym()];save()}
-buy.onclick=()=>open(1);sell.onclick=()=>open(-1);
-close.onclick=()=>exit(last(),'Close');
-for(const k of ['sl','tp']){
- const h=H[k];
- h.onpointerdown=e=>{e.preventDefault();e.stopPropagation();drag=k;h.setPointerCapture(e.pointerId)};
- h.onpointermove=e=>{
-  const p=all[sym()];if(drag!==k||!p)return;
-  const v=live.cs.coordinateToPrice(e.clientY-$('lwc').getBoundingClientRect().top),c=last();
-  /* SL aur target current price ko paar nahi kar sakte */
-  if(v!==null&&(k==='tp'?(v-c)*p.d>0:(c-v)*p.d>0)){p[k]=v;draw_()}
- };
- h.onpointerup=h.onpointercancel=()=>{drag=null;save()};
-}
-function draw_(){
- const s=sym(),p=all[s],c=last(),replay=!!R;
- bar.hidden=replay;
- if(p&&c&&!replay&&!drag){
-  if((c-p.sl)*p.d<=0)exit(c,'SL laga');else if((c-p.tp)*p.d>=0)exit(c,'Target laga');
- }
- const now=all[s],on=now&&c&&!replay;
- buy.hidden=sell.hidden=!!now;close.hidden=!now;
- info.textContent=on?'PRACTICE '+txt(pl(now,c)):note||'PRACTICE';
- for(const k in COL){
-  const y=on?live.cs.priceToCoordinate(now[k]):null;
-  H[k].hidden=y===null;
-  if(y!==null){H[k].style.top=Math.max(14,Math.min(wrap.clientHeight-60,y))+'px';H[k].textContent=NAME[k]+' '+now[k].toFixed(2)+(k==='e'?'':' ('+txt(pl(now,now[k]))+')')}
-  if(on){const o={price:now[k],color:COL[k],lineWidth:2,lineStyle:k==='e'?0:2,axisLabelVisible:true};L[k]?L[k].applyOptions(o):L[k]=live.cs.createPriceLine(o)}
-  else if(L[k]){live.cs.removePriceLine(L[k]);delete L[k]}
- }
-}
-$('sym').addEventListener('change',()=>{note='';draw_()});
-setInterval(()=>{if(!(document.hidden||document.getElementById('tx')?.hidden===false))draw_()},500);
-})();
-</script>
-<style>
 /* header ki height fix: ghadi ka text do line me toot kar chart ko hilata tha */
 header .ttl{min-width:0;flex:1;overflow:hidden}
 header b,#when{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1802,7 +1743,7 @@ if(document.documentElement.classList.contains('gated')){
 #tx-margin{font-size:15px;font-weight:700;color:#ffd700}#tx .tr{border:1px solid #222d42;border-radius:8px;padding:6px 8px;margin:6px 0}
 #tx-list div{border-bottom:1px solid #222d42;padding:6px 0}
 </style>
-<button id="tx-open">⚡ Trade</button>
+<button id="tx-open" aria-label="Trading chart kholein">⚡</button>
 <section id="tx" hidden>
 <div class="r"><select id="tx-sym"></select><select id="tx-tf"><option>1m</option><option>5m</option><option selected>15m</option><option>1h</option><option>4h</option><option>1d</option></select><label><input type="checkbox" id="tx-demo" checked> Demo</label></div>
 <div id="tx-msg" role="status"></div>
@@ -2121,12 +2062,12 @@ async function init(){
 }
 const panel=document.getElementById('tx');
 q('open').onclick=()=>{
- panel.hidden=!panel.hidden;q('open').textContent=panel.hidden?'⚡ Trade':'📈 Mera chart';if(panel.hidden)return;
+ panel.hidden=!panel.hidden;q('open').textContent=panel.hidden?'⚡':'📈';q('open').setAttribute('aria-label',panel.hidden?'Trading chart kholein':'Mera chart par wapas');if(panel.hidden)return;
  const want={BTCUSDT:'BTCUSD',ETHUSDT:'ETHUSD',XAUUSDT:'PAXGUSD'}[$('sym').value],wtf=$('fstf').value;
  if(SEC[wtf])q('tf').value=wtf;
  if(chart){if(prods[want])q('sym').value=want;load();return}
  const o={autoSize:true,crosshair:{mode:0},layout:{background:{color:'#000'},textColor:'#8490a6'},grid:{vertLines:{color:'#111'},horzLines:{color:'#111'}},timeScale:{timeVisible:true,rightOffset:4}};
- chart=LightweightCharts.createChart(q('ch'),o);cs=chart.addCandlestickSeries();l9=chart.addLineSeries({...flat,color:'#3b82f6',lineWidth:1});l15=chart.addLineSeries({...flat,color:'#f97316',lineWidth:1});vs=volume(chart);
+ chart=LightweightCharts.createChart(q('ch'),o);window.txChart=chart;chart.applyOptions({layout:{fontSize:get('pfs',10)}});cs=chart.addCandlestickSeries();l9=chart.addLineSeries({...flat,color:'#3b82f6',lineWidth:1});l15=chart.addLineSeries({...flat,color:'#f97316',lineWidth:1});vs=volume(chart);
  chart.subscribeClick(e=>{
   if(!e.point||!p)return;
   const near=openTrades().flatMap(t=>[t.price,stopOf(t.id,TYPE.s)?.stop_price,stopOf(t.id,TYPE.t)?.stop_price].filter(Boolean).map(v=>[t.id,Math.abs(cs.priceToCoordinate(+v)-e.point.y)])).sort((a,b)=>a[1]-b[1])[0];
@@ -2167,21 +2108,15 @@ body #tfs button.on{border-bottom-color:var(--go);color:var(--tx);background:non
 #dmsg{grid-column:2;grid-row:2}
 #cw{grid-column:2;grid-row:3;min-height:0;border:0}
 #rp{grid-column:1/-1;grid-row:4}
-#fs #pt{grid-column:1/-1;grid-row:5;position:static;min-height:64px;padding:7px 100px 7px 10px;gap:8px;border-top:1px solid var(--ln);min-width:0}
-#fs #pt button{flex:1;height:48px;border:0;border-radius:12px;font-size:15px;font-weight:800}
-#fs #pt .b{background:#19d3a2;color:#00130d}
-#fs #pt .s{background:#ff5468;color:#1f0005}
-#fs #pt span{order:3;max-width:80px;font-size:10px;overflow:hidden;background:none;color:var(--mu);padding:0}
-#tx-open{right:8px;width:88px;height:48px;padding:0;border-radius:12px;font-size:12px;bottom:calc(72px + env(safe-area-inset-bottom));background:#2962ff}
-body:has(#fs.full) #tx-open{bottom:calc(8px + env(safe-area-inset-bottom))}
+#tx-open{right:10px;bottom:calc(84px + env(safe-area-inset-bottom));width:40px;height:40px;min-width:0;padding:0;border-radius:50%;font-size:17px}
 #tabs{gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--ln)}
 #tabs [data-tab="draw"]{display:none}
 body #tabs button.on{background:none!important;color:var(--go);border-color:transparent}
 #tx{background:#000}
 </style>
 <script>
-/* Buy/Sell neeche, Draw side patti me */
-(()=>{const fs=document.getElementById('fs');fs.append(document.getElementById('pt'));
+/* Draw side patti me */
+(()=>{const fs=document.getElementById('fs');
 const b=document.createElement('button');b.id='drawb';b.innerHTML='✏️<br>Draw';
 document.getElementById('top').prepend(b);
 const bar=document.getElementById('dbar');
@@ -2204,6 +2139,52 @@ new MutationObserver(()=>b.className=bar.classList.contains('min')?'':'on').obse
     e.style.top=(cap&&cap.offsetHeight?cap.offsetTop+cap.offsetHeight+4:6)+'px';
   };
   setInterval(paint,500);paint();
+})();
+</script>
+<script>
+/* side wale price ka size (A- / A+), aur Trade gole ki jagah */
+(()=>{
+ let size=get('pfs',10);
+ const paint=()=>[live.chart,window.txChart].forEach(c=>c?.applyOptions({layout:{fontSize:size}}));
+ zpop.style.flexWrap='wrap';zpop.style.justifyContent='center';zpop.style.width='max-content';zpop.style.maxWidth='210px';
+ for(const [text,step,label] of [['A−',-1,'Price ka size chhota'],['A+',1,'Price ka size bada']]){
+  const b=document.createElement('button');b.textContent=text;b.setAttribute('aria-label',label);zpop.append(b);
+  b.style.cssText=$('rs').style.cssText;
+  b.onclick=e=>{e.stopPropagation();size=Math.max(7,Math.min(18,size+step));put('pfs',size);paint()};
+ }
+ paint();
+ const t=$('tx-open');
+ const place=()=>{
+  if(t.parentNode.id==='tx-gol')return;
+  const r=$('cw').getBoundingClientRect(),main=$('tx').hidden&&r.width;
+  t.style.left=main?r.left+r.width/2+52+'px':'';t.style.right=main?'auto':'';
+  t.style.top=main?r.bottom-72+'px':'';t.style.bottom=main?'auto':'';
+ };
+ setInterval(place,200);place();
+})();
+</script>
+<style>
+/* trade screen: bada chart, gol buttons chart ke upar */
+#tx-wrap{position:relative;margin:0 -8px}
+#tx #tx-box{margin:0;height:76vh;height:max(360px,calc(100dvh - 170px))}
+#tx-gol{position:absolute;left:4px;right:70px;bottom:34px;z-index:8;display:flex;justify-content:center;align-items:center;gap:5px;pointer-events:none}
+#tx #tx-gol button{pointer-events:auto;flex:none;width:44px;height:44px;min-width:0;margin:0;padding:0;border-radius:50%;font-size:10px;line-height:1.15;font-weight:800;text-align:center}
+#tx #tx-gol #tx-obuy,#tx #tx-gol #tx-osell{width:62px;height:62px;border:2px solid #fff6;color:#fff;background:#15803d}
+#tx #tx-gol #tx-osell{background:#dc2626}
+#tx #tx-gol #tx-mkt:not(.on),#tx #tx-gol #tx-limit:not(.on){background:#000d;color:#fff;border:2px solid #3b82f6}
+#tx #tx-gol #tx-open{position:static;background:#2962ff;color:#fff;border:2px solid #fff6;font-size:17px;animation:none}
+</style>
+<script>
+(()=>{
+ const box=$('tx-box'),wrap=document.createElement('div'),gol=document.createElement('div'),t=$('tx-open'),panel=$('tx');
+ wrap.id='tx-wrap';gol.id='tx-gol';box.before(wrap);wrap.append(box,gol);
+ /* wahi purane buttons yahan laaye gaye hain, isliye unka kaam nahi badalta */
+ gol.append($('tx-obuy'),$('tx-osell'),$('tx-mkt'),$('tx-limit'));
+ const move=()=>{
+  if(!panel.hidden){if(t.parentNode!==gol){gol.append(t);t.style.left=t.style.top=t.style.right=t.style.bottom=''}}
+  else if(t.parentNode===gol)panel.before(t);
+ };
+ t.addEventListener('click',move);move();
 })();
 </script>
 </body>
