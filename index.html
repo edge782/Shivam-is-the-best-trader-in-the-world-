@@ -904,6 +904,14 @@ zfab.onclick=e=>{e.stopPropagation();fmShow(false);dbar.classList.add('min');zSh
 zpop.addEventListener('click',()=>zShow(false));
 fab.addEventListener('click',()=>zShow(false));dfab.addEventListener('click',()=>zShow(false));
 setInterval(()=>{zfab.style.background=zm.classList.contains('on')?'#1d4ed8':'#000d'},300);
+/* ---- side patti minimize: chart poori chaudai mein ---- */
+css.textContent+='#fs.nos{grid-template-columns:0 minmax(0,1fr)}#fs.nos #top{display:none}';
+const sbtn=document.createElement('button');$('cw').append(sbtn);
+sbtn.style.cssText='position:absolute;z-index:8;left:0;top:50%;transform:translateY(-50%);width:22px;height:56px;min-width:0;min-height:0;margin:0;padding:0;border:1px solid #3b82f6;border-left:0;border-radius:0 10px 10px 0;background:#000c;color:#fff;font-size:18px';
+const sideSet=hide=>{$('fs').classList.toggle('nos',hide);sbtn.textContent=hide?'›':'‹';sbtn.setAttribute('aria-label',hide?'Side options dikhayein':'Side options chhupayein')};
+sbtn.onpointerdown=e=>e.stopPropagation();
+sbtn.onclick=e=>{e.stopPropagation();const h=!$('fs').classList.contains('nos');put('nos',h);sideSet(h)};
+sideSet(get('nos',false));
 /* koi tool chalu ho to gola neela */
 setInterval(()=>{dfab.style.background=dbar.querySelector('button.on')?.dataset.t?'#1d4ed8':'#000d'},300);
 $('mtf').onclick=()=>{mtfOn=!mtfOn;put('mtf',mtfOn);mtfPaint();if(lastDraw)mtf(lastDraw[0]);if(mtfOn&&!R){round=0;tick()}};
