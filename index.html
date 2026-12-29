@@ -71,16 +71,22 @@ h2{font-size:15px;margin:4px 0 8px}
 body #tr#tr button{display:flex;flex-direction:column;align-items:stretch;min-width:0;min-height:0;height:auto;padding:0;border-radius:8px;overflow:hidden;background:#000;text-align:left}
 #tr .cv{flex:1;min-height:0;position:relative;pointer-events:none}
 #tr .cv>div{position:absolute;inset:0}
-#tr .ft{display:block;padding:6px 8px;font-size:12px;line-height:1.4;font-weight:400;color:#cbd5e1;white-space:normal}
-#tr .ft b{display:block;font-size:16px}
-body #tr#tr button.mup{border:2px solid #22c55e}
-body #tr#tr button.mdn{border:2px solid #ef4444}
-body #tr#tr button.msd{border:2px solid #eab308}
-#tr{display:flex;flex-direction:column;justify-content:flex-start}
+#tr .ft{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 12px;font-size:14px;line-height:1.2}
+#tr .ft i{font-style:normal;font-weight:600;color:#94a3b8;width:34px}
+#tr .ft b{margin-left:auto;font-size:14px;font-weight:600}
+#tr .ft em{font-style:normal;width:16px;text-align:center}
+body #tr#tr button{border:1px solid #1f2937;border-left:4px solid #334155;background:#0b0d11}
+body #tr#tr button.mup{border-left-color:#22c55e}
+body #tr#tr button.mdn{border-left-color:#ef4444}
+body #tr#tr button.msd{border-left-color:#eab308}
+body #tr#tr button.mup.hi{background:#22c55e24;border-color:#22c55e}
+body #tr#tr button.mdn.hi{background:#ef444424;border-color:#ef4444}
+body #tr#tr button.msd.hi{background:#eab30821;border-color:#eab308}
+#tr .hi .ft b{font-weight:800;font-size:15px}
+#tr{display:flex;flex-direction:column;justify-content:flex-start;gap:6px}
 body #tr#tr button{flex:none;touch-action:manipulation}
 #tr .cv{display:none}
 body #tr#tr button[data-open] .cv{display:block;flex:none;height:62vh}
-#tr .ft{padding:10px 12px}
 #log details{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:0 10px;margin-top:6px}
 #log summary{padding:9px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #log p{margin:0 0 8px}
@@ -1280,25 +1286,28 @@ async function quick(){
  if(cache[k])draw(cache[k]);else $('info').textContent=t+' chart load ho raha hai…';
  try{const d=await load(s,t,300);if(s===sym()&&t===tf&&!R)draw(merge(k,d))}catch(e){}
 }
-/* ---- trend boxes: main chart jaisa poora chart + trend ki wajah highlight ---- */
+/* ---- trend boxes: patli row, tap par poora chart ---- */
+/* strength: High = bada aur seedha move · Heavy = pichhli 30 candle se lagataar sideways */
+function level(d,tr){
+ const c=d.slice(0,-1).slice(-300);
+ if(!tr){for(let k=1;k<30;k++){const x=c.slice(0,-k);if(x.length<50||trend(x,atr(x)))return false}return true}
+ const w=c.slice(-40),n=w.length,mx=(n-1)/2,my=w.reduce((a,v)=>a+v.close,0)/n;
+ let xy=0,xx=0,yy=0;w.forEach((v,i)=>{xy+=(i-mx)*(v.close-my);xx+=(i-mx)**2;yy+=(v.close-my)**2});
+ return Math.abs(xy/xx*n/atr(c))>=4&&yy>0&&xy*xy/(xx*yy)>=.65;
+}
 function mini(t,d,tr){
- const b=$('tr'+t);b.d=d;b.tr=tr;b.className=tr>0?'mup':tr<0?'mdn':'msd';
+ const b=$('tr'+t);b.d=d;b.tr=tr;const hi=level(d,tr);b.className=(tr>0?'mup':tr<0?'mdn':'msd')+(hi?' hi':'');
  if($('p-trend').hidden)return;
  if(!b.v){
-  b.innerHTML='<span class="cv"><div></div></span><span class="ft"></span>';
+  b.innerHTML='<span class="ft"></span><span class="cv"><div></div></span>';
   b.v=make(b.querySelector('.cv>div'),{autoSize:true,handleScroll:false,handleScale:false},10);
  }
  const v=b.v;
  v.cs.setData(d);v.cs.applyOptions({priceLineVisible:false,lastValueVisible:false});
  [[v.l9,9],[v.l15,15]].forEach(([l,p])=>l.setData(ema(d,p).map((value,i)=>({time:d[i].time,value}))));
  v.vs.applyOptions({visible:false,lastValueVisible:false});
- /* wajah: wahi 40 band candle jinse trend() faisla karta hai */
- const closed=d.slice(0,-1).slice(-300),w=closed.slice(-40),n=w.length,A=atr(closed),mx=(n-1)/2,my=w.reduce((a,c)=>a+c.close,0)/n;
- let xy=0,xx=0,yy=0;w.forEach((c,i)=>{xy+=(i-mx)*(c.close-my);xx+=(i-mx)**2;yy+=(c.close-my)**2});
- const m=xy/xx,move=m*n/A,fitp=Math.round(yy?xy*xy/(xx*yy)*100:0);
- const size=Math.abs(move).toFixed(1),why=tr?`Price ${size} ATR ${tr>0?'upar':'neeche'} gaya, chaal ${fitp}% seedhi`
-  :[Math.abs(move)<=2?`move sirf ${size} ATR (2 se zyada chahiye)`:'',fitp<=35?`chaal sirf ${fitp}% seedhi (35% se zyada chahiye)`:''].filter(Boolean).join(', ')||'Saaf trend nahi';
- b.querySelector('.ft').innerHTML=`<b class="${TN[tr][1]}">${t} · ${tr>0?'▲':tr<0?'▼':'↔'} ${TN[tr][0]}</b>Wajah: ${why}`;
+ const name=(hi?(tr?'High ':'Heavy '):'Normal ')+TN[tr][0];
+ b.querySelector('.ft').innerHTML=`<i>${t}</i><b class="${TN[tr][1]}">${name}</b><em class="${TN[tr][1]}">${tr>0?'▲':tr<0?'▼':'↔'}</em>`;
  requestAnimationFrame(()=>requestAnimationFrame(()=>v.chart.timeScale().setVisibleLogicalRange({from:d.length-80,to:d.length+3})));
 }
 /* side wali coin list: header ke symbol select se hi banti hai */
