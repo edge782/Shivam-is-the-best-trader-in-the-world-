@@ -589,17 +589,18 @@ function zoneDraw(){
  const pts=shapePts(z.kind,x1,x2,y(z.hi),y(z.hi+z.rise),y(z.lo+z.rise),y(z.lo));
  p.setAttribute('points',pts.join(' '));
 }
-let gf=0;
 function glowLoop(){
- if(++gf%4||(document.hidden||document.getElementById('tx')?.hidden===false)){requestAnimationFrame(glowLoop);return}
+ requestAnimationFrame(glowLoop);
+ if(document.hidden||document.getElementById('tx')?.hidden===false)return;
  zoneDraw();
  const ts=live.chart.timeScale(),w=ts.width();
  for(const g of glows){
   const x=ts.timeToCoordinate(g.c.time),a=live.cs.priceToCoordinate(g.c.high),b=live.cs.priceToCoordinate(g.c.low);
   const ok=x!==null&&a!==null&&b!==null&&x>0&&x<w;g.el.hidden=!ok;
-  if(ok)Object.assign(g.el.style,{left:x-6+'px',top:a-3+'px',height:b-a+6+'px'});
+  if(!ok)continue;
+  const pos=`left:${x-6}px;top:${a-3}px;height:${b-a+6}px`;
+  if(g.pos!==pos)g.el.style.cssText=g.pos=pos;
  }
- requestAnimationFrame(glowLoop);
 }
 function setGlow(list){
  glows.forEach(g=>g.el.remove());
