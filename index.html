@@ -998,13 +998,18 @@ function gridPaint(){
  $('grd').className=gridOn?'on':'';
 }
 $('grd').onclick=()=>{gridOn=!gridOn;put('grid',gridOn);gridPaint()};
+let cbg=get('cbg','');
 function applyTheme(){
  paintDoc(document);document.body.classList.toggle('themed',theme!=='Original');
  const glass=theme==='Glass',grid=glass?'#ffffff12':'#111111';
  document.body.classList.toggle('glass',glass);
  live.chart.applyOptions({grid:{vertLines:{color:grid},horzLines:{color:grid}}});
  gridPaint();
- const bg=THEMES[theme]?.[5]??'#000000';
+ const bg=cbg||(THEMES[theme]?.[5]??'#000000');
+ /* halka background ho to text aur grid gehre */
+ const n=parseInt(bg.slice(1),16),light=(n>>16)*.299+(n>>8&255)*.587+(n&255)*.114>140;
+ live.chart.applyOptions({layout:{textColor:light?'#111827':cbg?'#cbd5e1':'#8490a6'}});
+ if(cbg){const g=light?'#00000018':'#ffffff14';live.chart.applyOptions({grid:{vertLines:{color:g},horzLines:{color:g}}})}
  live.chart.applyOptions({layout:{background:{color:bg}}});$('lwc').style.background=bg;
  themeFrame();
 }
@@ -1023,6 +1028,15 @@ $('thb').onclick=()=>{
   if(t&&name!==theme)Object.assign(b.style,{background:t[1],borderColor:t[3],color:t[4]});
   b.onclick=()=>{theme=name;put('theme',name);applyTheme();box.remove()};box.appendChild(b);
  }
+ const sec=document.createElement('div');sec.style.cssText='grid-column:1/-1;width:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center';
+ sec.append(Object.assign(document.createElement('b'),{textContent:'Chart background',style:'width:100%'}));
+ const set=c=>{cbg=c;put('cbg',c);applyTheme()};
+ for(const [name,c] of [['Black','#000000'],['Gray','#374151'],['White','#ffffff'],['Theme wala','']]){
+  const b=Object.assign(document.createElement('button'),{textContent:name});b.onclick=()=>{set(c);box.remove()};sec.append(b);
+ }
+ const pc=Object.assign(document.createElement('input'),{type:'color',value:cbg||'#000000',title:'Apna rang chunein'});
+ pc.setAttribute('aria-label','Apna chart rang chunein');pc.style.cssText='width:56px;height:36px';pc.oninput=()=>set(pc.value);
+ sec.append(pc);box.append(sec);
  document.body.appendChild(box);
 };
 applyTheme();
