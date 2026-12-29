@@ -891,6 +891,19 @@ dfab.onpointerdown=dbar.onpointerdown=e=>e.stopPropagation();
 dfab.onclick=e=>{e.stopPropagation();fmShow(false);if(dbar.classList.contains('min'))tab('draw');else dbar.classList.add('min')};
 dbar.addEventListener('click',e=>{if(e.target.closest('button'))dbar.classList.add('min')});
 fab.addEventListener('click',()=>dbar.classList.add('min'));
+/* ---- zoom, reset, full screen: ek gol button ke andar ---- */
+const zfab=document.createElement('button'),zpop=document.createElement('div'),zm=$('zm');
+$('cw').append(zfab,zpop);
+zfab.textContent='🔍';zfab.setAttribute('aria-label','Zoom, reset, full screen');
+zfab.style.cssText=fab.style.cssText+';left:calc(50% + 52px);font-size:17px';
+zpop.style.cssText='position:absolute;z-index:9;left:50%;bottom:78px;transform:translateX(-50%);display:none;gap:8px;padding:8px;border:1px solid #333;border-radius:14px;background:#0b0f17';
+[zm,$('rs'),$('fsb')].forEach(b=>{zpop.append(b);b.style.cssText='min-width:52px;min-height:44px;margin:0;padding:6px 10px;border:1px solid #333;border-radius:12px;background:#111827;color:#fff;white-space:nowrap'});
+const zShow=v=>{zpop.style.display=v?'flex':'none';zfab.setAttribute('aria-expanded',v)};
+zfab.onpointerdown=zpop.onpointerdown=e=>e.stopPropagation();
+zfab.onclick=e=>{e.stopPropagation();fmShow(false);dbar.classList.add('min');zShow(zpop.style.display==='none')};
+zpop.addEventListener('click',()=>zShow(false));
+fab.addEventListener('click',()=>zShow(false));dfab.addEventListener('click',()=>zShow(false));
+setInterval(()=>{zfab.style.background=zm.classList.contains('on')?'#1d4ed8':'#000d'},300);
 /* koi tool chalu ho to gola neela */
 setInterval(()=>{dfab.style.background=dbar.querySelector('button.on')?.dataset.t?'#1d4ed8':'#000d'},300);
 $('mtf').onclick=()=>{mtfOn=!mtfOn;put('mtf',mtfOn);mtfPaint();if(lastDraw)mtf(lastDraw[0]);if(mtfOn&&!R){round=0;tick()}};
