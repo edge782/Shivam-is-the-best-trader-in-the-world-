@@ -837,7 +837,7 @@ const mbtn=mser.map(({t,l})=>{
   return{t,b,s:l[0].s};
 });
 function mtfPaint(){
-  $('mtf').className=mtfOn?'on':'';
+  const on=mtfOn?'on':'';if($('mtf').className!==on)$('mtf').className=on;
   const box=$('lwc'),ts=live.chart.timeScale(),last=lastDraw?.[0].at(-1),used=[];
   const right=box.clientWidth-live.chart.priceScale('right').width()-30,bottom=box.clientHeight-ts.height()-14;
   let off=0;
@@ -854,11 +854,15 @@ function mtfPaint(){
         used.forEach(u=>{if(top<u+15)top=u+15});used.push(top);
       }
     }
-    b.textContent=t;b.title=t+(hid?' EMA chalu karein':' EMA band karein');
-    b.style.cssText=`display:${show?'block':'none'};position:absolute;z-index:5;left:${box.offsetLeft+x}px;top:${box.offsetTop+top}px;width:28px;height:14px;min-width:0;min-height:0;margin:0;padding:0;font-size:9px;line-height:12px;border:1px solid ${MCOL[t]};border-radius:4px;background:#000c;color:${MCOL[t]};opacity:${hid?.45:1};text-decoration:${hid?'line-through':'none'}`;
+    if(b.textContent!==t)b.textContent=t;
+    const title=t+(hid?' EMA chalu karein':' EMA band karein');if(b.title!==title)b.title=title;
+    const css=`display:${show?'block':'none'};position:absolute;z-index:5;left:${box.offsetLeft+x}px;top:${box.offsetTop+top}px;width:28px;height:14px;min-width:0;min-height:0;margin:0;padding:0;font-size:9px;line-height:12px;border:1px solid ${MCOL[t]};border-radius:4px;background:#000c;color:${MCOL[t]};opacity:${hid?.45:1};text-decoration:${hid?'line-through':'none'}`;
+    /* badlav ho tabhi likho, warna phone par bekaar kaam hota hai */
+    if(b._css!==css)b.style.cssText=b._css=css;
   });
 }
-setInterval(()=>{if(!document.hidden)mtfPaint()},150);
+/* har screen frame par, taaki label chart ke saath chipke chalein */
+requestAnimationFrame(function follow(){requestAnimationFrame(follow);mtfPaint()});
 /* ---- time frame: upar ki bar ki jagah chart ke neeche gol button ---- */
 $('tfs').style.display='none';
 const fab=document.createElement('button'),fm=document.createElement('div');
