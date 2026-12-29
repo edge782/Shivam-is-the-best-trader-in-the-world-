@@ -2138,5 +2138,22 @@ b.onclick=()=>{if(bar.classList.contains('min'))tab('draw');else{setTool('');bar
 new MutationObserver(()=>b.className=bar.classList.contains('min')?'':'on').observe(bar,{attributes:true,attributeFilter:['class']});
 })();
 </script>
+<script>
+/* trading chart par candle ka countdown, upar left */
+(()=>{
+  const box=document.getElementById('tx-box');if(!box)return;
+  const e=document.createElement('div');box.append(e);
+  e.style.cssText='position:absolute;left:6px;z-index:6;pointer-events:none;background:#000c;color:#fff;border:1px solid #60a5fa;border-radius:6px;padding:3px 8px;font-size:12px;font-variant-numeric:tabular-nums';
+  const sec={'1m':60,'5m':300,'15m':900,'30m':1800,'1h':3600,'4h':14400,'1d':86400},two=v=>String(v).padStart(2,'0');
+  const paint=()=>{
+    if(document.hidden||document.getElementById('tx').hidden)return;
+    const n=sec[document.getElementById('tx-tf').value],cap=document.getElementById('tx-cap');
+    const left=n-Math.floor(Date.now()/1000)%n,h=Math.floor(left/3600);
+    e.textContent='⏱ '+(h?h+':':'')+two(Math.floor(left%3600/60))+':'+two(left%60);
+    e.style.top=(cap&&cap.offsetHeight?cap.offsetTop+cap.offsetHeight+4:6)+'px';
+  };
+  setInterval(paint,500);paint();
+})();
+</script>
 </body>
 </html>
