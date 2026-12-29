@@ -859,6 +859,26 @@ function mtfPaint(){
   });
 }
 setInterval(()=>{if(!document.hidden)mtfPaint()},150);
+/* ---- time frame: upar ki bar ki jagah chart ke neeche gol button ---- */
+$('tfs').style.display='none';
+const fab=document.createElement('button'),fm=document.createElement('div');
+mbox.append(fab,fm);
+fab.setAttribute('aria-label','Time frame chunein');
+fab.style.cssText='position:absolute;z-index:8;left:50%;bottom:32px;transform:translateX(-50%);width:40px;height:40px;min-width:0;min-height:0;padding:0;margin:0;border-radius:50%;border:2px solid #3b82f6;background:#000d;color:#fff;font-size:12px;font-weight:700';
+fm.style.cssText='position:absolute;z-index:8;left:50%;bottom:78px;transform:translateX(-50%);display:none;grid-template-columns:repeat(4,52px);gap:6px;padding:8px;border:1px solid #333;border-radius:14px;background:#0b0f17f2';
+const fmShow=v=>{fm.style.display=v?'grid':'none';fab.setAttribute('aria-expanded',v);
+  [...fm.children].forEach(b=>b.style.borderColor=b.textContent===tf?'#3b82f6':'#333')};
+TF.forEach(t=>{
+  const b=document.createElement('button');b.textContent=t;fm.append(b);
+  b.style.cssText='min-width:0;margin:0;padding:8px 0;border:2px solid #333;border-radius:99px;background:#111827;color:#fff';
+  b.onclick=()=>{pick(t);fab.textContent=t;fmShow(false)};
+});
+fab.onpointerdown=fm.onpointerdown=e=>e.stopPropagation();
+fab.onclick=e=>{e.stopPropagation();fmShow(fm.style.display==='none')};
+fm.onclick=e=>e.stopPropagation();
+document.addEventListener('pointerdown',e=>{if(!fm.contains(e.target)&&e.target!==fab)fmShow(false)},true);
+fab.textContent=tf;
+setInterval(()=>{if(fab.textContent!==tf)fab.textContent=tf},300);
 $('mtf').onclick=()=>{mtfOn=!mtfOn;put('mtf',mtfOn);mtfPaint();if(lastDraw)mtf(lastDraw[0]);if(mtfOn&&!R){round=0;tick()}};
 mtfPaint();
 function draw(full,v=live,a){
