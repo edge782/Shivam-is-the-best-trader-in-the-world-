@@ -800,14 +800,18 @@ let lvOn=get('lv',true),lastDraw=null,gbOn=get('gb',true);
 let mtfOn=get('mtf',true);
 const MSEC={'1m':60,'5m':300,'15m':900,'30m':1800,'1h':3600,'4h':14400,'1d':86400},MCOL={'1m':'#cbd5e1','5m':'#22d3ee','15m':'#c084fc','30m':'#f472b6','1h':'#facc15','4h':'#4ade80','1d':'#f87171'};
 let mtfSel=get('mtfs',{});
-const mser=Object.keys(MSEC).map(t=>({t,l:[9,15].map(p=>({p,s:live.chart.addLineSeries({...flat,color:MCOL[t]+'48',lineWidth:1,lineStyle:p===9?0:2,title:p===9?t:'',lastValueVisible:p===9,priceLineVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:()=>null})}))}));
+const mser=Object.keys(MSEC).map(t=>({t,l:[9,15].map(p=>({p,s:live.chart.addLineSeries({...flat,color:MCOL[t]+'48',lineWidth:1,lineStyle:p===9?0:2,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:()=>null})}))}));
+const mval={};
 function mtf(base){
+  const last=base.at(-1);
   const bs=MSEC[tf];
   mser.forEach(({t,l})=>{
     const src=R&&R.D?R.D[t]:cache[sym()+t],show=mtfOn&&mtfSel[t]!==false&&bs&&t!==tf&&src?.length;
     l.forEach(({p,s})=>{
       s.applyOptions({visible:!!show});
-      if(!show)return s.setData([]);
+      if(!show){if(mval[t])mval[t][p]=null;
+        if(t===tf&&mtfOn)(mval[t]??={})[p]=ema(base,p).at(-1);
+        return s.setData([]);}
       const e=ema(src,p),k=2/(p+1),up=MSEC[t]>bs,out=[];let j=-1;
       base.forEach(c=>{
         const lim=up?Math.floor((c.time-19800)/MSEC[t])*MSEC[t]+19800:c.time+bs;
@@ -818,19 +822,22 @@ function mtf(base){
         else if(src[j].time>=c.time)out.push({time:c.time,value:e[j]});
       });
       s.setData(out);
+      (mval[t]??={})[p]=out.at(-1)?.time===last.time?out.at(-1).value:null;
     });
   });
+  mtfPaint();
 }
 /* har time frame ka apna on / off button */
-const mrow=document.createElement('div');mrow.style.cssText='display:flex;flex-wrap:wrap;gap:4px;padding:4px 0';$('top').after(mrow);
+const mrow=document.createElement('div');mrow.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px 0;font-size:11px';$('top').after(mrow);
 const mbtn=Object.keys(MSEC).map(t=>{
   const b=document.createElement('button');mrow.append(b);
   b.onclick=()=>{mtfSel[t]=mtfSel[t]===false;put('mtfs',mtfSel);mtfPaint();if(lastDraw)mtf(lastDraw[0])};
   return[t,b];
 });
 function mtfPaint(){
-  $('mtf').className=mtfOn?'on':'';mrow.style.display=mtfOn?'flex':'none';
-  mbtn.forEach(([t,b])=>{const v=mtfSel[t]!==false;b.textContent=(v?'✓ ':'✕ ')+t;b.setAttribute('aria-pressed',v);b.style.cssText=`border:1px solid ${MCOL[t]};opacity:${v?1:.4}`});
+  $('mtf').className=mtfOn?'on':'';mrow.style.display=mtfOn?'grid':'none';
+  mbtn.forEach(([t,b])=>{const v=mtfSel[t]!==false;const m=mval[t],f=p=>m?.[p]!=null?live.cs.priceFormatter().format(m[p]):'-';
+    b.textContent=(v?'✓ ':'✕ ')+t+(v||t===tf?`  ${f(9)} / ${f(15)}`:'');b.setAttribute('aria-pressed',v);b.style.cssText=`border:1px solid ${MCOL[t]};opacity:${v?1:.4}`});
 }
 $('mtf').onclick=()=>{mtfOn=!mtfOn;put('mtf',mtfOn);mtfPaint();if(lastDraw)mtf(lastDraw[0]);if(mtfOn&&!R){round=0;tick()}};
 mtfPaint();
