@@ -1594,9 +1594,14 @@ $('mkx').onclick=()=>{mark=null;say('')};
 /* move / resize drawings */
 const hands=o=>o.k==='rc'||o.k==='pr'?[['a','a'],['b','b'],['a','b'],['b','a']]:o.k==='hl'?[]:[['a','a'],['b','b']];
 let grab=null;const wr=$('wrap');
+let tap=null;
 wr.addEventListener('pointerdown',e=>{
- grab=null;if((tool&&tool!=='sel')||allOff||e.target.closest('#cut,#ov,#mkx,#delx,#lockx'))return;
- const p=at_(e);if(!p)return;const o=hit(p);pick_=o||null;if(!o||o.lock)return;
+ if(!e.isPrimary){tap=null;return}
+ grab=tap=null;if((tool&&tool!=='sel')||allOff||e.target.closest('#cut,#ov,#mkx,#delx,#lockx'))return;
+ const p=at_(e);if(!p)return;const o=hit(p);
+ tap={o,x:e.clientX,y:e.clientY,at:Date.now()};
+ /* sirf pehle se chuni hui drawing hi hilegi, baaki touch se chart chalega */
+ if(!o||o!==pick_||o.lock)return;
  const g=geo(o,axis()),near=q=>Math.hypot(q.x-p.x,q.y-p.y)<16;
  grab={o,p,was:JSON.parse(JSON.stringify(o)),h:hands(o).find(([t,v])=>near({x:g[t].x,y:g[v].y})),off:o.k==='ch'&&(near(g.c)||near(g.e))};
  wr.setPointerCapture(e.pointerId);
@@ -1608,7 +1613,10 @@ wr.addEventListener('pointermove',e=>{
  else for(const k of['a','b'])if(o[k]){o[k].t=tm(lg(was[k].t)+lg(p.t)-lg(q.t));o[k].p=was[k].p+dp}
 });
 const drop=()=>{if(grab){grab=null;keep()}};
-wr.addEventListener('pointerup',drop);wr.addEventListener('pointercancel',drop);
+const still=e=>tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<8;
+wr.addEventListener('pointermove',e=>{if(e.isPrimary&&!still(e))tap=null},true);
+wr.addEventListener('pointerup',e=>{if(e.isPrimary){if(still(e)&&Date.now()-tap.at<500)pick_=tap.o;tap=null}drop()},true);
+wr.addEventListener('pointercancel',()=>{tap=null;drop()});
 for(const t of['touchstart','mousedown'])wr.addEventListener(t,e=>{if(grab){e.stopPropagation();e.preventDefault()}},{capture:true,passive:false});
 render();cutPaint();
 /* ---- Official TradingView widget ---- */
