@@ -1873,29 +1873,29 @@ function trades(){
  return all;
 }
 function openTrades(){
+ /* ek position = ek hi trade (Delta jaisa) */
  const o=myPos();if(!o)return[];
- const d=Math.sign(o.size),list=trades().filter(t=>t.n>0&&t.d===d);
- let extra=list.reduce((a,t)=>a+t.n,0)-Math.abs(o.size);
- for(const t of list){if(extra<=0)break;const c=Math.min(extra,t.n);t.n-=c;extra-=c}
- const out=list.filter(t=>t.n>0),rest=Math.abs(o.size)-out.reduce((a,t)=>a+t.n,0);
- if(rest>0)out.unshift({id:'pos',d,n:rest,size:rest,price:+o.entry_price});
- return out;
+ const n=Math.abs(o.size);
+ return[{id:'pos',d:Math.sign(o.size),n,size:n,price:+o.entry_price}];
 }
-const stopOf=(id,type)=>{const l=links();return ords.find(o=>o.product_id===p.id&&o.stop_order_type===type&&l[o.id]===id)};
+const stopsOf=type=>{const o=myPos();return o?ords.filter(x=>x.product_id===p.id&&x.stop_order_type===type&&x.side===(o.size>0?'sell':'buy')):[]};
+const stopOf=(id,type)=>stopsOf(type)[0];
 const pnl=(t,v)=>(v-t.price)*t.d*t.n*p.contract_value;
 async function setStop(t,type,v){
- const o=stopOf(t.id,type);
- if(!(v>0)){if(o)await call('DELETE','/v2/orders','',{id:o.id,product_id:p.id});return}
+ const [o,...extra]=stopsOf(type);
+ const drop=x=>call('DELETE','/v2/orders','',{id:x.id,product_id:p.id});
+ if(!(v>0)){for(const x of o?[o,...extra]:[])await drop(x);return}
  if((v-mark)*t.d*(type==='take_profit_order'?1:-1)<=0)throw Error((type==='take_profit_order'?'Target':'SL')+' galat taraf hai');
- if(o)return call('PUT','/v2/orders','',{id:o.id,product_id:p.id,size:t.n,stop_price:tick(v)});
+ if(o){await call('PUT','/v2/orders','',{id:o.id,product_id:p.id,size:t.n,stop_price:tick(v)});for(const x of extra)await drop(x);return}
  const r=await call('POST','/v2/orders','',{product_id:p.id,size:t.n,side:t.d>0?'sell':'buy',order_type:'market_order',stop_order_type:type,stop_price:tick(v),reduce_only:true,stop_trigger_method:'mark_price'});
  link(r.result.id,t.id);
 }
 /* band ho chuki trade ke bache hue SL/Target hatao, warna wo doosri trade kaat denge */
+let lastOrder=0;
 async function cleanup(){
- const l=links(),dead=new Set(trades().filter(t=>!t.n).map(t=>t.id));
- if(!myPos())dead.add('pos');
- for(const o of ords.filter(o=>o.product_id===p?.id&&o.stop_order_type&&dead.has(l[o.id])))
+ /* naye order ke turant baad position der se dikh sakti hai, tab SL mat hatao */
+ if(myPos()||Date.now()-lastOrder<15000)return;
+ for(const o of ords.filter(o=>o.product_id===p?.id&&o.stop_order_type&&links()[o.id]))
   await call('DELETE','/v2/orders','',{id:o.id,product_id:o.product_id}).catch(e=>msg('⚠️ Purana SL/Target cancel nahi hua: '+e.message));
 }
 function drawTrades(){
@@ -2064,9 +2064,11 @@ const order=()=>{
  if(lim&&!has){if(s)body.bracket_stop_loss_price=tick(s);if(t)body.bracket_take_profit_price=tick(t);if(s||t)body.bracket_stop_trigger_method='mark_price'}
  const net0=has?+has.size:0;
  send(async()=>{
+  lastOrder=Date.now();
   const r=await call('POST','/v2/orders','',body);
   if(lim||net0*d<0)return;
-  const tr={id:String(r.result.id),d,n:size};
+  const tr={id:'pos',d,n:Math.abs(net0)+size};
+  await account().catch(()=>{});
   try{if(s)await setStop(tr,'stop_loss_order',s);if(t)await setStop(tr,'take_profit_order',t)}
   catch(e){throw Error('Trade lag gayi par SL/Target NAHI laga ('+e.message+')')}
  });
