@@ -1347,7 +1347,7 @@ $('sym').addEventListener('change',coinPaint);
 function trendOpen(){
  coinPaint();
  const p=$('p-trend');if(p.hidden)return;
- p.style.bottom=Math.max(0,innerHeight-$('tabs').getBoundingClientRect().top)+'px';
+ const tabs=$('tabs').getBoundingClientRect();p.style.bottom=(tabs.height?Math.max(0,innerHeight-tabs.top):0)+'px'; /* patti chhupi ho to panel poori screen le */
  TF.forEach(t=>{const b=$('tr'+t);if(b.d)mini(t,b.d,b.tr)});
 }
 async function tick(){
@@ -2383,6 +2383,38 @@ document.getElementById('tx-demo').closest('.r').append(document.getElementById(
   if(out!==last)dr.innerHTML=last=out;
   tools.forEach(([k,b])=>b.style.background=tool===k?'#1d4ed8':'#000d');lock.textContent=pick?.lock?'🔒':'🔓';
  })();
+})();
+</script>
+<style>
+.hb-off{display:none!important}
+#hbBtn{position:fixed;right:0;bottom:calc(344px + env(safe-area-inset-bottom));z-index:72;width:26px;height:38px;min-width:0;min-height:0;margin:0;padding:0;border:1px solid #3b82f6;border-right:0;border-radius:10px 0 0 10px;background:#000c;color:#fff;font-size:14px}
+#hbList{position:fixed;right:30px;top:12vh;z-index:73;max-height:70vh;overflow:auto;width:210px;padding:10px;border:1px solid #3b82f6;border-radius:12px;background:#0b0f17;color:#fff;font-size:14px}
+#hbList[hidden]{display:none}
+#hbList label{display:flex;align-items:center;gap:10px;min-height:36px}
+#hbList h4{margin:8px 0 2px;color:#94a3b8;font-size:12px}
+</style>
+<script>
+/* kaun sa button dikhe aur kaun sa chhupe (yaad rehta hai) */
+(()=>{
+ const q1=c=>()=>document.querySelector(c),by=l=>q1(`.gola[aria-label="${l}"]`),cw=l=>q1(`#cw>[aria-label="${l}"]`),id=i=>()=>document.getElementById(i);
+ const groups=[['Side wale gol',[['📈 Chart',by('Chart')],['🧭 Trend',by('Trend')],['⏪ Replay / Notification',by('Replay aur Notification')],['📒 Delta',by('Delta')],['⚙️ Setting',by('Setting')]]],
+  ['Normal chart',[['✏️ Drawing',cw('Drawing tools')],['Time frame',cw('Time frame chunein')],['🔍 Zoom',cw('Area zoom')],['⛶ Full screen',cw('Reset aur full screen')]]],
+  ['Trade chart',[['One tap Buy',id('tx-obuy')],['One tap Sell',id('tx-osell')],['Market',id('tx-mkt')],['Limit',id('tx-limit')]]]];
+ const open=document.createElement('button'),panel=document.createElement('div'),off=get('hidebtn',{}),all=[];
+ open.id='hbBtn';open.type='button';open.textContent='☰';open.setAttribute('aria-label','Buttons chuno');panel.id='hbList';panel.hidden=true;document.body.append(open,panel);
+ const apply=()=>all.forEach(([name,find])=>find()?.classList.toggle('hb-off',!!off[name]));
+ for(const[title,items]of groups){
+  const h=document.createElement('h4');h.textContent=title;panel.append(h);
+  for(const[name,find]of items){
+   all.push([name,find]);
+   const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=!off[name];
+   c.onchange=()=>{off[name]=!c.checked;put('hidebtn',off);apply()};l.append(c,name);panel.append(l);
+  }
+ }
+ for(const x of[open,panel])x.addEventListener('pointerdown',e=>e.stopPropagation());
+ open.onclick=e=>{e.stopPropagation();panel.hidden=!panel.hidden};
+ document.addEventListener('pointerdown',e=>{if(!panel.contains(e.target)&&e.target!==open)panel.hidden=true},true);
+ apply();
 })();
 </script>
 </body>
