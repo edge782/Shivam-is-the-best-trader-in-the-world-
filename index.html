@@ -2244,5 +2244,46 @@ new MutationObserver(()=>b.className=bar.classList.contains('min')?'':'on').obse
  t.addEventListener('click',move);move();
 })();
 </script>
+<style>
+#tabs{display:none!important}
+#fs{padding-bottom:env(safe-area-inset-bottom)}
+.gola{position:fixed;z-index:60;width:46px;height:46px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;border:2px solid #3b82f6;background:#000d;color:#fff;font-size:19px;touch-action:none;user-select:none;-webkit-user-select:none}
+.gola.on{background:#1d4ed8}
+.gola i{position:absolute;top:-5px;right:-5px;background:#ef4444;border-radius:9px;padding:0 5px;font-size:10px;font-style:normal}
+.gola i:empty{display:none}
+#golaMenu{position:fixed;z-index:61;display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid #333;border-radius:14px;background:#0b0f17}
+#golaMenu[hidden]{display:none}
+#golaMenu button{padding:10px 14px;border-radius:99px;border:1px solid #333;background:#111827;color:#fff;white-space:nowrap}
+</style>
+<script>
+/* neeche wali patti ke badle gol buttons: kahin bhi drag karo, jagah yaad rehti hai */
+(()=>{
+const tabBtn=n=>document.querySelector(`#tabs [data-tab="${n}"]`);
+let pos={};try{pos=JSON.parse(localStorage.getItem('golaPos'))||{}}catch(e){}
+const menu=document.createElement('div');menu.id='golaMenu';menu.hidden=true;document.body.append(menu);
+for(const[n,t]of[['replay','⏪ Replay'],['alerts','🔔 Notification']]){
+  const b=document.createElement('button');b.textContent=t;b.onclick=()=>{menu.hidden=true;tabBtn(n).click()};menu.append(b)}
+const clamp=(b,x,y)=>{b.style.left=Math.max(4,Math.min(innerWidth-50,x))+'px';b.style.top=Math.max(4,Math.min(innerHeight-50,y))+'px'};
+const all=[['chart','📈','Chart'],['trend','🧭','Trend'],['ra','⏪','Replay aur Notification'],['delta','📒','Delta'],['more','⚙️','Setting']].map(([id,icon,name],i)=>{
+  const b=document.createElement('button');b.type='button';b.className='gola';b.innerHTML=icon+'<i></i>';b.setAttribute('aria-label',name);b.title=name;document.body.append(b);
+  const place=()=>{const p=pos[id];p?clamp(b,p.x*innerWidth,p.y*innerHeight):clamp(b,innerWidth-118,innerHeight-330+i*54)};
+  let s=null,moved=false;
+  b.onpointerdown=e=>{e.stopPropagation();s={x:e.clientX-b.offsetLeft,y:e.clientY-b.offsetTop,sx:e.clientX,sy:e.clientY};moved=false;b.setPointerCapture(e.pointerId)};
+  b.onpointermove=e=>{if(!s)return;if(Math.hypot(e.clientX-s.sx,e.clientY-s.sy)>8)moved=true;if(moved){menu.hidden=true;clamp(b,e.clientX-s.x,e.clientY-s.y)}};
+  b.onpointerup=b.onpointercancel=()=>{if(s&&moved){pos[id]={x:b.offsetLeft/innerWidth,y:b.offsetTop/innerHeight};try{localStorage.setItem('golaPos',JSON.stringify(pos))}catch(e){}}s=null};
+  b.onclick=e=>{e.stopPropagation();if(moved){moved=false;return}
+    if(id!=='ra'){menu.hidden=true;tabBtn(id).click();return}
+    menu.hidden=!menu.hidden;
+    if(!menu.hidden){menu.style.left=Math.max(4,Math.min(innerWidth-menu.offsetWidth-4,b.offsetLeft))+'px';menu.style.top=Math.max(4,b.offsetTop-menu.offsetHeight-6)+'px'}};
+  place();return{id,b,place};
+});
+addEventListener('resize',()=>{menu.hidden=true;all.forEach(a=>a.place())});
+document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target)&&!e.target.closest('.gola'))menu.hidden=true},true);
+setInterval(()=>{const tx=document.getElementById('tx'),off=tx&&!tx.hidden,on=document.querySelector('#tabs button.on')?.dataset.tab;
+  for(const{id,b}of all){b.hidden=!!off;b.classList.toggle('on',id==='ra'?on==='replay'||on==='alerts':id===on);
+    if(id==='ra')b.querySelector('i').textContent=document.getElementById('go')?.textContent||''}
+  if(off)menu.hidden=true},300);
+})();
+</script>
 </body>
 </html>
