@@ -107,8 +107,6 @@ body{touch-action:pan-x pan-y}
 #vbox{flex:1;min-height:0;overflow:hidden;touch-action:none;display:flex;align-items:center}
 #vimg{width:100%;transform-origin:0 0;touch-action:none;-webkit-user-select:none;user-select:none}
 #view .row{justify-content:center;margin:8px}
-#lockx{position:absolute;z-index:8;width:32px;height:32px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;background:#374151;border:1px solid #fff;color:#fff;font-size:15px}
-#lockx.on{background:#d97706}
 #delx{position:absolute;z-index:8;width:32px;height:32px;padding:0;border-radius:50%;background:#ef4444;border-color:#fff;color:#fff;font-size:15px}
 #mute{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:70;background:#ef4444;border-color:#fff;color:#fff;font-size:16px;font-weight:700;padding:12px 22px;border-radius:99px;white-space:nowrap}
 /* khula layout */
@@ -176,7 +174,7 @@ if(!(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode
 <div id="fs"><div id="top"><select id="fstf" aria-label="Time frame"></select><button id="rb" title="Replay">⏪</button><button id="tog" title="Tools">🧰</button><button id="zm" title="Area zoom">🔍 Zoom</button><button id="rs" title="Reset">↺</button><button id="vb" title="Volume">📊</button><button id="lvb" title="Auto levels dikhao / chhupao">📏 Levels</button><button id="mtf" title="Sabhi time frame ke halke EMA on / off">〰️ MTF EMA</button><button id="grd" title="Grid lines dikhao / chhupao">▦ Grid</button><button id="gb" title="Golden breakout on/off">✨ Golden</button><select id="shp" aria-label="Golden area shape"><option value="auto">⬠ Auto</option><option value="box">▭ Box</option><option value="cir">◯ Circle</option><option value="ell">⬭ Ellipse</option><option value="tri">△ Triangle</option></select><button id="tvb" title="TradingView">📈 TV</button><button id="rot" title="Ghumao">⟳</button><button id="fsb" title="Full screen">⛶</button></div>
 <div id="st" hidden>Strategy check ho rahi hai…</div>
 <div id="dmsg" role="status"><small></small></div>
-<div id="cw"><div id="dbar" class="min"><button data-t="" title="Cursor" aria-label="Cursor" class="on"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v7m0 4v7M3 12h7m4 0h7"/></svg></button><button data-t="sel" title="Select" aria-label="Select"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l12 10h-7l-4 6z"/></svg></button><hr><button data-t="tl" title="Trendline" aria-label="Trendline"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/></svg></button><button data-t="hl" title="Horizontal line" aria-label="Horizontal line"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M2 12h8m4 0h8"/></svg></button><button data-t="ch" title="Parallel channel" aria-label="Parallel channel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15L15 3M9 21L21 9"/><circle cx="3" cy="15" r="2"/><circle cx="15" cy="3" r="2"/><circle cx="9" cy="21" r="2"/></svg></button><button data-t="rc" title="Rectangle" aria-label="Rectangle"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6h10M19 8v8M17 18H7M5 16V8"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/></svg></button><button data-t="pr" title="Price range" aria-label="Price range"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16M4 21h16M12 18V6m-3 3l3-3 3 3"/></svg></button><hr><button id="dh" title="Chhupao" aria-label="Chhupao"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6zM4 4l16 16"/></svg></button><button id="du" title="Sab dikhao" aria-label="Sab dikhao"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="dd" title="Delete" aria-label="Delete"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11v12H9l-6-6zM12 9l5 6m0-6l-5 6"/></svg></button><button id="dc" title="Sab hatao" aria-label="Sab hatao"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></svg></button></div><div id="wrap"><div id="lwc"></div><div id="cut" hidden><b>✂</b></div><button id="mkx" hidden>✕ Mark hatayein</button><button id="lockx" type="button" hidden></button><button id="delx" title="Ye drawing delete karein" aria-label="Ye drawing delete karein" hidden>🗑</button><div id="cd" hidden></div><div id="ov" hidden><div id="sel" hidden></div></div></div></div>
+<div id="cw"><div id="dbar" class="min"><button data-t="" title="Cursor" aria-label="Cursor" class="on"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v7m0 4v7M3 12h7m4 0h7"/></svg></button><button data-t="sel" title="Select" aria-label="Select"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l12 10h-7l-4 6z"/></svg></button><hr><button data-t="tl" title="Trendline" aria-label="Trendline"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/></svg></button><button data-t="hl" title="Horizontal line" aria-label="Horizontal line"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M2 12h8m4 0h8"/></svg></button><button data-t="ch" title="Parallel channel" aria-label="Parallel channel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15L15 3M9 21L21 9"/><circle cx="3" cy="15" r="2"/><circle cx="15" cy="3" r="2"/><circle cx="9" cy="21" r="2"/></svg></button><button data-t="rc" title="Rectangle" aria-label="Rectangle"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6h10M19 8v8M17 18H7M5 16V8"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/></svg></button><button data-t="pr" title="Price range" aria-label="Price range"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16M4 21h16M12 18V6m-3 3l3-3 3 3"/></svg></button><hr><button id="dh" title="Chhupao" aria-label="Chhupao"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6zM4 4l16 16"/></svg></button><button id="du" title="Sab dikhao" aria-label="Sab dikhao"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="dd" title="Delete" aria-label="Delete"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11v12H9l-6-6zM12 9l5 6m0-6l-5 6"/></svg></button><button id="dc" title="Sab hatao" aria-label="Sab hatao"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></svg></button></div><div id="wrap"><div id="lwc"></div><div id="cut" hidden><b>✂</b></div><button id="mkx" hidden>✕ Mark hatayein</button><button id="delx" title="Ye drawing delete karein" aria-label="Ye drawing delete karein" hidden>🗑</button><div id="cd" hidden></div><div id="ov" hidden><div id="sel" hidden></div></div></div></div>
 <div id="rp" hidden><div id="rbar"><button id="rc" title="Start bar chunein">✂ Select bar</button><button id="rgo" class="on" hidden>✓ Yahan se shuru</button><i></i><button id="rpl" title="Play / Pause (Shift+↓)">▶</button><button id="rst" title="Agli candle (Shift+→)">⏭</button><select id="rsp" title="Speed"><option value="10">10x</option><option value="7">7x</option><option value="5">5x</option><option value="3">3x</option><option value="2">2x</option><option value="1" selected>1x</option><option value="0.5">0.5x</option><option value="0.3">0.3x</option><option value="0.1">0.1x</option></select><i></i><button id="rlv" title="Live chart">⇥ Live</button><button id="rx" title="Replay band karein">✕</button></div><div id="rpi"></div></div>
 </div>
 <section class="panel" id="p-trend" hidden><h2>Trend har time frame pe</h2><div id="tr"></div><small>Blue: EMA9 · Orange: EMA15 · White: best trendline · Dashed white: parallel channel · Green/Red box: support/resistance · Purple: range/accumulation · White box: stop-loss zone (andaza) · Neeche bars: volume · Arrow: E = EMA cross, B = break, S = sweep</small></section>
@@ -997,28 +995,9 @@ function draw(full,v=live,a){
  if(v!==live){extra.forEach(thick);chart.priceScale('right').applyOptions({autoScale:true});chart.timeScale().setVisibleLogicalRange({from:N-80,to:N+3});return}
  lastC={...d[n],tf};
  $('info').innerHTML=`<span class="${TN[a.t][1]}">${tf}: <b>${TN[a.t][0]}</b></span> · ${a.range?'Range / accumulation chal raha hai':'Range nahi hai'}${sym()==='XAUUSDT'&&paxg?' · Gold: PAXG price (XAU data nahi mila)':''}`;
- if(fit){if(!loadView()){cs.applyOptions({autoscaleInfoProvider:o=>o()});chart.timeScale().setVisibleLogicalRange({from:N-100,to:N+5});freePrice(.08,.22)}fit=false}
+ if(fit){cs.applyOptions({autoscaleInfoProvider:o=>o()});chart.timeScale().setVisibleLogicalRange({from:N-100,to:N+5});freePrice(.08,.22);fit=false}
 }
 
-/* chart jis zoom/position pe chhoda, wahi se khule (har coin + timeframe ka alag) */
-function hiLo(from,to){const d=live.cs.data().slice(Math.max(0,Math.floor(from)),Math.max(0,Math.ceil(to)+1));
- return d.length?{hi:Math.max(...d.map(c=>c.high)),lo:Math.min(...d.map(c=>c.low))}:null}
-function saveView(){
- if(fit||R||lastC?.tf!==tf)return;
- const ts=live.chart.timeScale(),r=ts.getVisibleLogicalRange(),h=$('lwc').clientHeight-ts.height();if(!r||h<=0)return;
- const c=hiLo(r.from,r.to),top=live.cs.coordinateToPrice(0),bot=live.cs.coordinateToPrice(h);if(!c||top===null||bot===null)return;
- const span=c.hi-c.lo||1,all=get('views',{});
- all[sym()+tf]={w:r.to-r.from,end:r.to-(live.cs.data().length-1),up:(top-c.hi)/span,dn:(c.lo-bot)/span};put('views',all);
-}
-function loadView(){
- const v=get('views',{})[sym()+tf],n=live.cs.data().length-1;if(!v||n<0||!(v.w>0))return false;
- const to=n+v.end,from=to-v.w,c=hiLo(from,to);if(!c)return false;
- const span=c.hi-c.lo||1,priceRange={minValue:c.lo-v.dn*span,maxValue:c.hi+v.up*span};
- live.cs.applyOptions({autoscaleInfoProvider:()=>({priceRange})});
- live.chart.timeScale().setVisibleLogicalRange({from,to});freePrice(0,0);
- requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>live.cs.applyOptions({autoscaleInfoProvider:o=>o()}))));
- return true;
-}
 function freePrice(top,bottom){
  const p=live.chart.priceScale('right');p.applyOptions({autoScale:true,scaleMargins:{top,bottom}});
  requestAnimationFrame(()=>requestAnimationFrame(()=>p.applyOptions({autoScale:false})));
@@ -1158,7 +1137,7 @@ $('inst').onclick=async()=>{
  if(ask){ask.prompt();await ask.userChoice;ask=null}else note('Browser menu (⋮) me "Install app" ya "Add to Home screen" chunein.');
 };
 $('zm').onclick=()=>zoomMode($('ov').hidden);
-$('rs').onclick=()=>{zoomMode(false);const all=get('views',{});delete all[sym()+tf];put('views',all);fit=true;tick()};
+$('rs').onclick=()=>{zoomMode(false);fit=true;tick()};
 $('ov').onpointerdown=e=>{start=point(e);$('ov').setPointerCapture(e.pointerId)};
 $('ov').onpointermove=e=>{
  if(!start)return;const z=rect(start,point(e));
@@ -1521,7 +1500,7 @@ function svg(o,m){
   if(o.k==='ch')h=`<polygon points="${[a,b,g.e,g.c].map(p=>p.x+','+p.y).join(' ')}" fill="#38bdf820"/>`;
   h+=g.seg.map(s=>line(...s,col)).join('');
  }
- if(sel&&!o.lock)h+=[...hands(o).map(([t,v])=>({x:g[t].x,y:g[v].y})),...(o.k==='ch'?[g.c,g.e]:[])].map(p=>`<circle cx="${p.x}" cy="${p.y}" r="6" fill="#facc15"/>`).join('');
+ if(sel)h+=[...hands(o).map(([t,v])=>({x:g[t].x,y:g[v].y})),...(o.k==='ch'?[g.c,g.e]:[])].map(p=>`<circle cx="${p.x}" cy="${p.y}" r="6" fill="#facc15"/>`).join('');
  return h;
 }
 function render(){
@@ -1535,19 +1514,13 @@ function render(){
 }
 function delPos(m){
  const b=$('delx'),o=pick_;
- const lb=$('lockx');
- b.hidden=lb.hidden=!(o&&m&&!allOff&&!o.hide&&live.cs.data().length&&list().includes(o));
+ b.hidden=!(o&&m&&!allOff&&!o.hide&&live.cs.data().length&&list().includes(o));
  if(b.hidden)return;
- const icon=o.lock?'🔒':'🔓';
- if(lb.textContent!==icon){lb.textContent=icon;lb.className=o.lock?'on':'';lb.title=o.lock?'Unlock karein':'Lock karein';lb.setAttribute('aria-label',lb.title)}
- b.style.opacity=o.lock?'.4':'1';
  const g=geo(o,m),p=[g.a,g.b,g.c,g.e].filter(Boolean),W=live.chart.timeScale().width(),H=$('lwc').clientHeight-live.chart.timeScale().height();
  const x=o.k==='hl'?W/2:p.reduce((s,q)=>s+q.x,0)/p.length,top=Math.min(...p.map(q=>q.y)),y=top>48?top-46:Math.max(...p.map(q=>q.y))+16;
- const left=Math.max(4,Math.min(W-76,x-36)),t=Math.max(4,Math.min(H-36,y))+'px';
- lb.style.left=left+'px';b.style.left=left+40+'px';lb.style.top=b.style.top=t;
+ b.style.left=Math.max(4,Math.min(W-36,x-16))+'px';b.style.top=Math.max(4,Math.min(H-36,y))+'px';
 }
-$('lockx').onclick=()=>{const o=pick_;if(!o)return;o.lock=!o.lock;keep();say(o.lock?'🔒 Drawing lock ho gayi':'🔓 Drawing unlock ho gayi')};
-$('delx').onclick=()=>{if(pick_?.lock)return say('🔒 Pehle unlock karein');const a=list(),i=a.indexOf(pick_);if(i>=0)a.splice(i,1);pick_=null;keep()};
+$('delx').onclick=()=>{const a=list(),i=a.indexOf(pick_);if(i>=0)a.splice(i,1);pick_=null;keep()};
 const dist=(p,a,b)=>{const x=b.x-a.x,y=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*x+(p.y-a.y)*y)/(x*x+y*y||1)));return Math.hypot(p.x-a.x-t*x,p.y-a.y-t*y)};
 function hit(p){const m=axis();return[...list()].reverse().find(o=>{if(o.hide)return;const g=geo(o,m),{a,b}=g;
  if(o.k==='rc'||o.k==='pr')return p.x>=Math.min(a.x,b.x)-8&&p.x<=Math.max(a.x,b.x)+8&&p.y>=Math.min(a.y,b.y)-8&&p.y<=Math.max(a.y,b.y)+8;
@@ -1569,8 +1542,8 @@ dr.onpointerup=e=>{const p=at_(e);if(!draft||!down)return;const o=draft,far=p&&M
 dr.onpointercancel=()=>{draft=down=null};
 $('dh').onclick=()=>{if(pick_){pick_.hide=true;pick_=null;keep()}else{allOff=true;setTool('');say('Sab drawings chhupi hain')}};
 $('du').onclick=()=>{allOff=false;list().forEach(o=>delete o.hide);keep();say('')};
-$('dd').onclick=()=>{if(pick_?.lock)return say('🔒 Pehle unlock karein');const a=list(),i=pick_?a.indexOf(pick_):a.findLastIndex(o=>!o.lock);if(i>=0)a.splice(i,1);pick_=null;keep()};
-$('dc').onclick=()=>{if(confirm(sym()+' ki sab drawings hatani hain? (lock wali bachi rahengi)')){store[sym()]=list().filter(o=>o.lock);pick_=null;keep()}};
+$('dd').onclick=()=>{const a=list(),i=pick_?a.indexOf(pick_):a.length-1;if(i>=0)a.splice(i,1);pick_=null;keep()};
+$('dc').onclick=()=>{if(confirm(sym()+' ki sab drawings hatani hain?')){store[sym()]=[];pick_=null;keep()}};
 $('tog').onclick=()=>{setTool('');const m=$('dbar').classList.toggle('min');$('tog').className=m?'':'on'};
 $('zm').addEventListener('click',()=>{if(!$('ov').hidden)setTool('')});
 $('sym').addEventListener('change',()=>setTool(''));
@@ -1613,14 +1586,9 @@ $('mkx').onclick=()=>{mark=null;say('')};
 /* move / resize drawings */
 const hands=o=>o.k==='rc'||o.k==='pr'?[['a','a'],['b','b'],['a','b'],['b','a']]:o.k==='hl'?[]:[['a','a'],['b','b']];
 let grab=null;const wr=$('wrap');
-let tap=null;
 wr.addEventListener('pointerdown',e=>{
- if(!e.isPrimary){tap=null;return}
- grab=tap=null;if((tool&&tool!=='sel')||allOff||e.target.closest('#cut,#ov,#mkx,#delx,#lockx'))return;
- const p=at_(e);if(!p)return;const o=hit(p);
- tap={o,x:e.clientX,y:e.clientY,at:Date.now()};
- /* sirf pehle se chuni hui drawing hi hilegi, baaki touch se chart chalega */
- if(!o||o!==pick_||o.lock)return;
+ grab=null;if((tool&&tool!=='sel')||allOff||e.target.closest('#cut,#ov,#mkx,#delx'))return;
+ const p=at_(e);if(!p)return;const o=hit(p);pick_=o||null;if(!o)return;
  const g=geo(o,axis()),near=q=>Math.hypot(q.x-p.x,q.y-p.y)<16;
  grab={o,p,was:JSON.parse(JSON.stringify(o)),h:hands(o).find(([t,v])=>near({x:g[t].x,y:g[v].y})),off:o.k==='ch'&&(near(g.c)||near(g.e))};
  wr.setPointerCapture(e.pointerId);
@@ -1632,14 +1600,8 @@ wr.addEventListener('pointermove',e=>{
  else for(const k of['a','b'])if(o[k]){o[k].t=tm(lg(was[k].t)+lg(p.t)-lg(q.t));o[k].p=was[k].p+dp}
 });
 const drop=()=>{if(grab){grab=null;keep()}};
-const still=e=>tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<8;
-wr.addEventListener('pointermove',e=>{if(e.isPrimary&&!still(e))tap=null},true);
-wr.addEventListener('pointerup',e=>{if(e.isPrimary){if(still(e)&&Date.now()-tap.at<500)pick_=tap.o;tap=null}drop()},true);
-wr.addEventListener('pointercancel',()=>{tap=null;drop()});
+wr.addEventListener('pointerup',drop);wr.addEventListener('pointercancel',drop);
 for(const t of['touchstart','mousedown'])wr.addEventListener(t,e=>{if(grab){e.stopPropagation();e.preventDefault()}},{capture:true,passive:false});
-var viewTimer;
-for(const t of['pointerup','pointercancel','touchend','wheel'])wr.addEventListener(t,()=>{clearTimeout(viewTimer);viewTimer=setTimeout(saveView,700)},{capture:true,passive:true});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)saveView()});
 render();cutPaint();
 /* ---- Official TradingView widget ---- */
 $('tvb').onclick=()=>{
@@ -2245,44 +2207,27 @@ new MutationObserver(()=>b.className=bar.classList.contains('min')?'':'on').obse
 })();
 </script>
 <style>
-#tabs{display:none!important}
-#fs{padding-bottom:env(safe-area-inset-bottom)}
-.gola{position:fixed;z-index:60;width:46px;height:46px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;border:2px solid #3b82f6;background:#000d;color:#fff;font-size:19px;touch-action:none;user-select:none;-webkit-user-select:none}
-.gola.on{background:#1d4ed8}
-.gola i{position:absolute;top:-5px;right:-5px;background:#ef4444;border-radius:9px;padding:0 5px;font-size:10px;font-style:normal}
-.gola i:empty{display:none}
-#golaMenu{position:fixed;z-index:61;display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid #333;border-radius:14px;background:#0b0f17}
-#golaMenu[hidden]{display:none}
-#golaMenu button{padding:10px 14px;border-radius:99px;border:1px solid #333;background:#111827;color:#fff;white-space:nowrap}
+#tx #tx-gol{flex-wrap:wrap}
+#tx #tx-gol button:not(#_){width:calc(44px*var(--gs,1));height:calc(44px*var(--gs,1));font-size:calc(10px*var(--gs,1))}
+#tx #tx-gol #tx-obuy:not(#_),#tx #tx-gol #tx-osell:not(#_){width:calc(62px*var(--gs,1));height:calc(62px*var(--gs,1))}
+#tx #tx-gol #tx-open:not(#_){font-size:calc(17px*var(--gs,1))}
+#tx #tx-gol.off button:not(#tx-open){display:none}
+#tx-gctl{position:absolute;top:6px;right:76px;z-index:9;display:flex;gap:6px}
+#tx #tx-gctl button{width:34px;height:34px;min-width:0;margin:0;padding:0;border-radius:8px;background:#000c;color:#fff;border:1px solid #60a5fa;font-size:14px;font-weight:800;box-shadow:none}
 </style>
 <script>
-/* neeche wali patti ke badle gol buttons: kahin bhi drag karo, jagah yaad rehti hai */
+/* gol buttons: chhota/bada aur chhupao/dikhao (yaad rehta hai) */
 (()=>{
-const tabBtn=n=>document.querySelector(`#tabs [data-tab="${n}"]`);
-let pos={};try{pos=JSON.parse(localStorage.getItem('golaPos'))||{}}catch(e){}
-const menu=document.createElement('div');menu.id='golaMenu';menu.hidden=true;document.body.append(menu);
-for(const[n,t]of[['replay','⏪ Replay'],['alerts','🔔 Notification']]){
-  const b=document.createElement('button');b.textContent=t;b.onclick=()=>{menu.hidden=true;tabBtn(n).click()};menu.append(b)}
-const clamp=(b,x,y)=>{b.style.left=Math.max(4,Math.min(innerWidth-50,x))+'px';b.style.top=Math.max(4,Math.min(innerHeight-50,y))+'px'};
-const all=[['chart','📈','Chart'],['trend','🧭','Trend'],['ra','⏪','Replay aur Notification'],['delta','📒','Delta'],['more','⚙️','Setting']].map(([id,icon,name],i)=>{
-  const b=document.createElement('button');b.type='button';b.className='gola';b.innerHTML=icon+'<i></i>';b.setAttribute('aria-label',name);b.title=name;document.body.append(b);
-  const place=()=>{const p=pos[id];p?clamp(b,p.x*innerWidth,p.y*innerHeight):clamp(b,innerWidth-118,innerHeight-330+i*54)};
-  let s=null,moved=false;
-  b.onpointerdown=e=>{e.stopPropagation();s={x:e.clientX-b.offsetLeft,y:e.clientY-b.offsetTop,sx:e.clientX,sy:e.clientY};moved=false;b.setPointerCapture(e.pointerId)};
-  b.onpointermove=e=>{if(!s)return;if(Math.hypot(e.clientX-s.sx,e.clientY-s.sy)>8)moved=true;if(moved){menu.hidden=true;clamp(b,e.clientX-s.x,e.clientY-s.y)}};
-  b.onpointerup=b.onpointercancel=()=>{if(s&&moved){pos[id]={x:b.offsetLeft/innerWidth,y:b.offsetTop/innerHeight};try{localStorage.setItem('golaPos',JSON.stringify(pos))}catch(e){}}s=null};
-  b.onclick=e=>{e.stopPropagation();if(moved){moved=false;return}
-    if(id!=='ra'){menu.hidden=true;tabBtn(id).click();return}
-    menu.hidden=!menu.hidden;
-    if(!menu.hidden){menu.style.left=Math.max(4,Math.min(innerWidth-menu.offsetWidth-4,b.offsetLeft))+'px';menu.style.top=Math.max(4,b.offsetTop-menu.offsetHeight-6)+'px'}};
-  place();return{id,b,place};
-});
-addEventListener('resize',()=>{menu.hidden=true;all.forEach(a=>a.place())});
-document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target)&&!e.target.closest('.gola'))menu.hidden=true},true);
-setInterval(()=>{const tx=document.getElementById('tx'),off=tx&&!tx.hidden,on=document.querySelector('#tabs button.on')?.dataset.tab;
-  for(const{id,b}of all){b.hidden=!!off;b.classList.toggle('on',id==='ra'?on==='replay'||on==='alerts':id===on);
-    if(id==='ra')b.querySelector('i').textContent=document.getElementById('go')?.textContent||''}
-  if(off)menu.hidden=true},300);
+ const gol=$('tx-gol'),ctl=document.createElement('div');ctl.id='tx-gctl';$('tx-box').append(ctl);
+ let size=get('golsize',1),on=get('golon',true);
+ const mk=(label,fn)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',label);
+  b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();fn();paint()};ctl.append(b);return b};
+ const step=d=>{size=Math.round(Math.max(.6,Math.min(1.4,size+d))*10)/10;put('golsize',size)};
+ const minus=mk('Gol button chhote',()=>step(-.1)),plus=mk('Gol button bade',()=>step(.1));
+ const eye=mk('Gol button chhupao ya dikhao',()=>{on=!on;put('golon',on)});
+ minus.textContent='−';plus.textContent='+';
+ function paint(){gol.style.setProperty('--gs',size);gol.classList.toggle('off',!on);eye.textContent=on?'👁':'🚫';minus.hidden=plus.hidden=!on}
+ paint();
 })();
 </script>
 </body>
