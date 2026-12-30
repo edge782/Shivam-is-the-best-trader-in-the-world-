@@ -2289,8 +2289,9 @@ const all=[['chart','📈','Chart'],['trend','🧭','Trend'],['ra','⏪','Replay
 addEventListener('resize',()=>{menu.hidden=true;all.forEach(a=>a.place())});
 document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target)&&!e.target.closest('.gola'))menu.hidden=true},true);
 setInterval(()=>{const tx=document.getElementById('tx'),off=tx&&!tx.hidden,on=document.querySelector('#tabs button.on')?.dataset.tab;
-  for(const{id,b}of all){b.hidden=false;b.classList.toggle('on',id==='ra'?on==='replay'||on==='alerts':id===on);
+  for(const{id,b}of all){b.hidden=!!off;b.classList.toggle('on',id==='ra'?on==='replay'||on==='alerts':id===on);
     if(id==='ra')b.querySelector('i').textContent=document.getElementById('go')?.textContent||''}
+  if(off)menu.hidden=true;
   },300);
 })();
 </script>
@@ -2300,7 +2301,7 @@ setInterval(()=>{const tx=document.getElementById('tx'),off=tx&&!tx.hidden,on=do
 #tx #tx-gol #tx-obuy:not(#_),#tx #tx-gol #tx-osell:not(#_){width:calc(62px*var(--gs,1));height:calc(62px*var(--gs,1))}
 #tx #tx-gol #tx-open:not(#_){font-size:calc(17px*var(--gs,1))}
 #tx #tx-gol.off button:not(#tx-open){display:none}
-#tx-gctl{position:absolute;top:6px;right:76px;z-index:9;display:flex;gap:6px}
+#tx-gctl{position:absolute;top:62px;right:76px;z-index:9;display:flex;gap:6px}
 #tx #tx-gctl button{width:34px;height:34px;min-width:0;margin:0;padding:0;border-radius:8px;background:#000c;color:#fff;border:1px solid #60a5fa;font-size:14px;font-weight:800;box-shadow:none}
 </style>
 <script>
@@ -2332,7 +2333,7 @@ document.getElementById('tx-demo').closest('.r').append(document.getElementById(
 </script>
 <style>
 #tx-dr{position:absolute;left:0;top:0;z-index:5;pointer-events:none;overflow:hidden}#tx-dr.act{pointer-events:auto}
-#tx-dbar{position:absolute;top:46px;right:76px;z-index:12;display:flex;gap:5px}#tx-dbar[hidden]{display:none}
+#tx-dbar{position:absolute;top:102px;right:76px;z-index:12;display:flex;gap:5px}#tx-dbar[hidden]{display:none}
 </style>
 <script>
 /* trade chart par drawing + lock */
