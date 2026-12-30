@@ -997,9 +997,28 @@ function draw(full,v=live,a){
  if(v!==live){extra.forEach(thick);chart.priceScale('right').applyOptions({autoScale:true});chart.timeScale().setVisibleLogicalRange({from:N-80,to:N+3});return}
  lastC={...d[n],tf};
  $('info').innerHTML=`<span class="${TN[a.t][1]}">${tf}: <b>${TN[a.t][0]}</b></span> · ${a.range?'Range / accumulation chal raha hai':'Range nahi hai'}${sym()==='XAUUSDT'&&paxg?' · Gold: PAXG price (XAU data nahi mila)':''}`;
- if(fit){cs.applyOptions({autoscaleInfoProvider:o=>o()});chart.timeScale().setVisibleLogicalRange({from:N-100,to:N+5});freePrice(.08,.22);fit=false}
+ if(fit){if(!loadView()){cs.applyOptions({autoscaleInfoProvider:o=>o()});chart.timeScale().setVisibleLogicalRange({from:N-100,to:N+5});freePrice(.08,.22)}fit=false}
 }
 
+/* chart jis zoom/position pe chhoda, wahi se khule (har coin + timeframe ka alag) */
+function hiLo(from,to){const d=live.cs.data().slice(Math.max(0,Math.floor(from)),Math.max(0,Math.ceil(to)+1));
+ return d.length?{hi:Math.max(...d.map(c=>c.high)),lo:Math.min(...d.map(c=>c.low))}:null}
+function saveView(){
+ if(fit||R||lastC?.tf!==tf)return;
+ const ts=live.chart.timeScale(),r=ts.getVisibleLogicalRange(),h=$('lwc').clientHeight-ts.height();if(!r||h<=0)return;
+ const c=hiLo(r.from,r.to),top=live.cs.coordinateToPrice(0),bot=live.cs.coordinateToPrice(h);if(!c||top===null||bot===null)return;
+ const span=c.hi-c.lo||1,all=get('views',{});
+ all[sym()+tf]={w:r.to-r.from,end:r.to-(live.cs.data().length-1),up:(top-c.hi)/span,dn:(c.lo-bot)/span};put('views',all);
+}
+function loadView(){
+ const v=get('views',{})[sym()+tf],n=live.cs.data().length-1;if(!v||n<0||!(v.w>0))return false;
+ const to=n+v.end,from=to-v.w,c=hiLo(from,to);if(!c)return false;
+ const span=c.hi-c.lo||1,priceRange={minValue:c.lo-v.dn*span,maxValue:c.hi+v.up*span};
+ live.cs.applyOptions({autoscaleInfoProvider:()=>({priceRange})});
+ live.chart.timeScale().setVisibleLogicalRange({from,to});freePrice(0,0);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>live.cs.applyOptions({autoscaleInfoProvider:o=>o()}))));
+ return true;
+}
 function freePrice(top,bottom){
  const p=live.chart.priceScale('right');p.applyOptions({autoScale:true,scaleMargins:{top,bottom}});
  requestAnimationFrame(()=>requestAnimationFrame(()=>p.applyOptions({autoScale:false})));
@@ -1139,7 +1158,7 @@ $('inst').onclick=async()=>{
  if(ask){ask.prompt();await ask.userChoice;ask=null}else note('Browser menu (⋮) me "Install app" ya "Add to Home screen" chunein.');
 };
 $('zm').onclick=()=>zoomMode($('ov').hidden);
-$('rs').onclick=()=>{zoomMode(false);fit=true;tick()};
+$('rs').onclick=()=>{zoomMode(false);const all=get('views',{});delete all[sym()+tf];put('views',all);fit=true;tick()};
 $('ov').onpointerdown=e=>{start=point(e);$('ov').setPointerCapture(e.pointerId)};
 $('ov').onpointermove=e=>{
  if(!start)return;const z=rect(start,point(e));
@@ -1618,6 +1637,9 @@ wr.addEventListener('pointermove',e=>{if(e.isPrimary&&!still(e))tap=null},true);
 wr.addEventListener('pointerup',e=>{if(e.isPrimary){if(still(e)&&Date.now()-tap.at<500)pick_=tap.o;tap=null}drop()},true);
 wr.addEventListener('pointercancel',()=>{tap=null;drop()});
 for(const t of['touchstart','mousedown'])wr.addEventListener(t,e=>{if(grab){e.stopPropagation();e.preventDefault()}},{capture:true,passive:false});
+var viewTimer;
+for(const t of['pointerup','pointercancel','touchend','wheel'])wr.addEventListener(t,()=>{clearTimeout(viewTimer);viewTimer=setTimeout(saveView,700)},{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveView()});
 render();cutPaint();
 /* ---- Official TradingView widget ---- */
 $('tvb').onclick=()=>{
