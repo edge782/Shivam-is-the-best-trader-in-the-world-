@@ -2221,6 +2221,32 @@ q('demo').checked=get('txdemo',true);
 q('demo').onchange=()=>{put('txdemo',q('demo').checked);init()};
 q('save').onclick=()=>{try{localStorage.setItem(slot(),JSON.stringify({k:q('k').value.trim(),s:q('sec').value.trim()}))}catch(e){}q('k').value=q('sec').value='';init()};
 q('del').onclick=()=>{try{localStorage.removeItem(slot())}catch(e){}init()};
+/* main chart pe upar left chhota current PnL */
+(()=>{
+ const el=document.createElement('div');el.hidden=true;document.getElementById('cw').append(el);
+ el.style.cssText='position:absolute;left:6px;top:6px;z-index:8;pointer-events:none;background:#000c;border:1px solid #333;border-radius:6px;padding:2px 7px;font:700 11px system-ui;color:#fff;white-space:nowrap';
+ const cv={};let running=false,okAt=0;
+ async function tick(){
+  if(running||document.hidden||!document.getElementById('cw').offsetWidth)return;
+  if(!key()){el.hidden=true;return}
+  running=true;const slotNow=slot(),demo=q('demo').checked;
+  try{
+   const open=(await call('GET','/v2/positions/margined')).result.filter(x=>+x.size);
+   let total=0;
+   for(const x of open){
+    const t=(await call('GET','/v2/tickers/'+x.product_symbol)).result,id=slotNow+x.product_symbol;
+    cv[id]??=+(await call('GET','/v2/products/'+x.product_symbol)).result.contract_value;
+    total+=(+t.mark_price-x.entry_price)*x.size*cv[id];
+   }
+   if(slotNow!==slot())return;
+   okAt=Date.now();el.hidden=!open.length;
+   el.style.opacity=1;el.textContent=`${demo?'DEMO':'REAL'} ${total<0?'−':'+'}$${Math.abs(total).toFixed(2)}`;
+   el.style.color=total<0?'#f87171':'#4ade80';
+  }catch(e){if(Date.now()-okAt>10000){el.style.opacity=.45}}
+  finally{running=false}
+ }
+ setInterval(tick,3000);tick();
+})();
 })();
 </script>
 <style>
