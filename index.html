@@ -67,6 +67,7 @@ h2{font-size:15px;margin:4px 0 8px}
 #trcoins{display:flex;gap:6px;overflow:auto;flex:none}
 #trcoins button{flex:none;padding:8px 12px;border-radius:8px;border:1px solid #334155;background:#0a0a0a;color:#e2e8f0;text-align:left}
 #trcoins button.on{border-color:#22c55e;background:#22c55e26;font-weight:700}
+#trcoins.kb button.on{outline:2px solid #fff;outline-offset:-4px}
 @media(min-width:900px){#trw{flex-direction:row}#trcoins{flex-direction:column;width:120px}}
 #tr{flex:1;min-width:0;display:grid;grid-template-columns:1fr;grid-auto-rows:62vh;gap:8px}
 @media(min-width:900px){#tr{grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(280px,1fr)}}
@@ -1479,6 +1480,20 @@ TF.forEach(t=>{$('tr'+t).onclick=()=>{
  trTimer=setTimeout(()=>{trLast='';if(was)delete b.dataset.open},350);
 }});
 $('sym').onchange=()=>{TF.forEach(t=>{const b=$('tr'+t);b.v?.chart.remove();b.v=b.d=null;b.textContent=t;b.className=''});stopReplay();put('sym',sym());state={};S=null;lastDraw=null;$('st').textContent='Strategy check ho rahi hai…';lastC=null;fit=true;round=0;clear(live);live.cs.setData([]);live.l9.setData([]);live.l15.setData([]);live.ed.setData([]);live.vs.setData([]);live.cs.setMarkers([]);$('info').textContent='Chart load ho raha hai…';quick();tick()};
+/* Trend screen: ← se coin list, ↑ ↓ se coin, → se wapas time frame; coin list me dobara ← = agli screen */
+addEventListener('keydown',e=>{
+ if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter'].includes(e.key)||e.shiftKey||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+ if($('p-trend').hidden||!$('tx').hidden||document.documentElement.classList.contains('gated')){coins.classList.remove('kb');return}
+ const inside=coins.classList.contains('kb'),stop=()=>{e.preventDefault();e.stopImmediatePropagation();document.activeElement?.blur?.()};
+ if(!inside){if(e.key==='ArrowLeft'){stop();if(!e.repeat)coins.classList.add('kb')}return}
+ if(e.key==='ArrowLeft'){if(e.repeat)stop();else coins.classList.remove('kb');return} /* aage wala handler screen badlega */
+ stop();
+ if(e.key==='ArrowRight'||e.key==='Enter'){coins.classList.remove('kb');return}
+ if(e.repeat)return;
+ const list=[...coins.children],i=list.findIndex(b=>b.dataset.s===sym());
+ list[(i+(e.key==='ArrowUp'?list.length-1:1))%list.length].click();
+},true);
+addEventListener('pointerdown',()=>coins.classList.remove('kb'),true);
 /* Trend screen: ↑ ↓ se time frame badlo, Enter se main chart */
 addEventListener('keydown',e=>{
  if(!['ArrowUp','ArrowDown','Enter'].includes(e.key)||e.shiftKey||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
