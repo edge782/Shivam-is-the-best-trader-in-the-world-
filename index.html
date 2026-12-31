@@ -2021,15 +2021,8 @@ function calc(){
  if(drag&&selT()){lines.forEach(l=>cs.removePriceLine(l));lines=[]}
  place();
 }
-function front(){
- const box=q('box'),w=chart.priceScale('right').width(),all=[...trLines,...lines].map(l=>l.options()).filter(o=>o.title);
- let els=box.querySelectorAll('.tx-front');
- while(els.length<all.length){const d=document.createElement('div');d.className='tx-front';d.append(document.createElement('span'));box.append(d);els=box.querySelectorAll('.tx-front')}
- els.forEach((d,i)=>{const o=all[i],y=o?cs.priceToCoordinate(o.price):null;d.hidden=y==null||y<0||y>box.clientHeight-26;if(d.hidden)return;
-  d.style.top=y+'px';d.style.right=w+'px';d.style.borderColor=d.firstChild.style.background=o.color;d.firstChild.textContent=o.title+' '+tick(o.price)});
-}
 function place(){
- if(cs){front();const list=openTrades(),w=chart.priceScale('right').width();
+ if(cs){const list=openTrades(),w=chart.priceScale('right').width();
   [...q('chips').children].forEach(b=>{const t=list.find(x=>String(x.id)===b.dataset.id),y=t?cs.priceToCoordinate(+t.price):null;
    b.hidden=y==null||y<0||y>q('box').clientHeight;if(!b.hidden){b.style.top=y+'px';b.style.right=w+'px'}})}
  const tr=selT(),num=tr?openTrades().findIndex(t=>t.id===tr.id)+1:0;
@@ -2037,7 +2030,7 @@ function place(){
   const set=tr&&+stopOf(tr.id,TYPE[i])?.stop_price;
   const v=tr?(drag===i&&sval)||set||tr.price*(1+tr.d*(i==='s'?-.005:.01)):+q(i).value;
   const y=v&&cs?cs.priceToCoordinate(v):null;
-  q(h).hidden=y==null||(!tr&&!arm);if(q(h).hidden)continue;
+  q(h).hidden=y==null||(!tr&&!arm)||(drag!==i&&(y<0||y>q('box').clientHeight-26));if(q(h).hidden)continue;
   const d=tr?(v-tr.price)*tr.d:0;
   const top=Math.min(Math.max(y,14),q('box').clientHeight-40)+'px';
   const text=tr?`↕ #${num} ${name} ${tick(v)} · ${d<0?'−':'+'}${Math.abs(d).toFixed(2)} pts · ${money(pnl(tr,v))}${set||drag===i?'':' (lagane ke liye drag karo)'}`:`↕ ${name} ${pts(v)} · ${money(net(v))}`;
@@ -2383,8 +2376,6 @@ setInterval(()=>{const tx=document.getElementById('tx'),off=tx&&!tx.hidden,on=do
 </script>
 <style>
 .tx-h{z-index:11!important}
-.tx-front{position:absolute;left:0;height:0;border-top:1px dashed;z-index:10;pointer-events:none}
-.tx-front span{position:absolute;right:0;transform:translateY(-50%);padding:1px 6px;border-radius:4px;color:#fff;font-size:10px;font-weight:700;white-space:nowrap}
 #tx #tx-sym{width:100px}#tx #tx-tf{width:66px}
 #tx #tx-pcancel{margin:0;padding:5px 8px;font-size:11px;border-radius:6px;background:#1f2937;color:#fff;border:1px solid #60a5fa}
 #tx-demo:not(:checked){accent-color:#dc2626}
