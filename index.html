@@ -2228,7 +2228,7 @@ q('del').onclick=()=>{try{localStorage.removeItem(slot())}catch(e){}init()};
 /* main chart pe upar left chhota current PnL */
 (()=>{
  const el=document.createElement('div');el.hidden=true;document.getElementById('cw').append(el);
- el.style.cssText='position:absolute;left:6px;top:6px;z-index:8;pointer-events:none;background:#000c;border:1px solid #333;border-radius:6px;padding:2px 7px;font:700 11px system-ui;color:#fff;white-space:nowrap';
+ el.style.cssText='position:absolute;right:70px;top:6px;z-index:8;pointer-events:none;background:#000c;border:1px solid #333;border-radius:6px;padding:2px 7px;font:700 11px system-ui;color:#fff;white-space:nowrap';
  const cv={};let running=false,okAt=0;
  async function tick(){
   if(running||document.hidden||!document.getElementById('cw').offsetWidth)return;
@@ -2244,6 +2244,7 @@ q('del').onclick=()=>{try{localStorage.removeItem(slot())}catch(e){}init()};
    }
    if(slotNow!==slot())return;
    okAt=Date.now();el.hidden=!open.length;
+   el.style.right=live.chart.priceScale('right').width()+6+'px';
    el.style.opacity=1;el.textContent=`${demo?'DEMO':'REAL'} ${total<0?'−':'+'}$${Math.abs(total).toFixed(2)}`;
    el.style.color=total<0?'#f87171':'#4ade80';
   }catch(e){if(Date.now()-okAt>10000){el.style.opacity=.45}}
@@ -2472,9 +2473,25 @@ document.getElementById('tx-demo').closest('.r').append(document.getElementById(
  const up=e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<8){pick=down.o;if(pick)bar.hidden=false}down=null;if(grab){grab=null;keep()}};
  box.addEventListener('pointerup',up,true);box.addEventListener('pointercancel',()=>{down=null;if(grab){grab=null;keep()}},true);
  for(const t of['touchstart','mousedown'])box.addEventListener(t,e=>{if(grab){e.stopPropagation();e.preventDefault()}},{capture:true,passive:false});
+ /* main chart ki drawing yahan bhi (badlav main chart par hi hoga) */
+ let raw,main={};
+ const mirror=(m,w)=>{
+  if(typeof allOff!=='undefined'&&allOff)return'';
+  const now=localStorage.getItem('draw');if(now!==raw){raw=now;main=get('draw',{})}
+  const base=s=>String(s).replace(/USDT?$/,''),sym=base($('tx-sym').value),c='#38bdf8';
+  const ln=(a,b)=>`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${c}" stroke-width="2"/>`;
+  return Object.keys(main).filter(k=>base(k)===sym).flatMap(k=>main[k]).filter(o=>o&&!o.hide).map(o=>{
+   const a=xy(o.a,m),b=xy(o.b||o.a,m);
+   if(o.k==='hl')return ln({x:0,y:a.y},{x:w,y:a.y});
+   if(o.k==='rc'||o.k==='pr'){const v=o.b.p-o.a.p,f=o.k==='rc'?c:v>=0?'#22c55e':'#ef4444';
+    return`<rect x="${Math.min(a.x,b.x)}" y="${Math.min(a.y,b.y)}" width="${Math.abs(b.x-a.x)}" height="${Math.abs(b.y-a.y)}" fill="${f}30" stroke="${f}"/>`+(o.k==='pr'?`<text x="${(a.x+b.x)/2}" y="${Math.min(a.y,b.y)-6}" fill="#fff" font-size="12" text-anchor="middle">${v.toFixed(2)} (${(v/o.a.p*100).toFixed(2)}%)</text>`:'')}
+   if(o.k==='ch')return ln(a,b)+ln(xy({t:o.a.t,p:o.a.p+o.off},m),xy({t:o.b.t,p:o.b.p+o.off},m));
+   return ln(a,b);
+  }).join('');
+ };
  (function render(){requestAnimationFrame(render);if($('tx').hidden)return;const m=axis();if(!m)return;
   const ts=window.txChart.timeScale(),w=ts.width(),h=box.clientHeight-ts.height();dr.setAttribute('width',w);dr.setAttribute('height',Math.max(0,h));
-  const out=[...list(),draft].filter(Boolean).map(o=>{const a=xy(o.a,m),b=xy(o.b,m),c=o===pick?'#facc15':'#38bdf8';
+  const out=mirror(m,w)+[...list(),draft].filter(Boolean).map(o=>{const a=xy(o.a,m),b=xy(o.b,m),c=o===pick?'#facc15':'#38bdf8';
    if(o.k==='rc')return`<rect x="${Math.min(a.x,b.x)}" y="${Math.min(a.y,b.y)}" width="${Math.abs(b.x-a.x)}" height="${Math.abs(b.y-a.y)}" fill="${c}30" stroke="${c}"/>`;
    return`<line x1="${o.k==='hl'?0:a.x}" y1="${a.y}" x2="${o.k==='hl'?w:b.x}" y2="${o.k==='hl'?a.y:b.y}" stroke="${c}" stroke-width="2"/>`}).join('');
   if(out!==last)dr.innerHTML=last=out;
