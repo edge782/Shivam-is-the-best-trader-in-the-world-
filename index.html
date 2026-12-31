@@ -171,7 +171,7 @@ if(!(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode
 </head>
 <body>
 <div id="gate"><h1>✨ Shivam is the best trader in the whole world ✨</h1><button id="gopen">Log in</button><div id="gform" hidden></div></div>
-<header><div class="ttl"><b>EDGEonTOP(Rudra) v8</b><small id="when"></small></div><button id="thb" title="Themes" aria-label="Themes">🎨</button><select id="sym" aria-label="Coin"><option>BTCUSDT</option><option>ETHUSDT</option><option>XAUUSDT</option></select></header>
+<header><div class="ttl"><b>EDGEonTOP v8</b><small id="when"></small></div><button id="thb" title="Themes" aria-label="Themes">🎨</button><select id="sym" aria-label="Coin"><option>BTCUSDT</option><option>ETHUSDT</option><option>XAUUSDT</option></select></header>
 <div id="tfs"></div>
 <div id="info" aria-live="polite">Chart load ho raha hai…</div>
 <main>
@@ -975,6 +975,43 @@ zfab.onclick=e=>{e.stopPropagation();fmShow(false);dbar.classList.add('min');zSh
 zpop.addEventListener('click',()=>zShow(false));
 fab.addEventListener('click',()=>zShow(false));dfab.addEventListener('click',()=>zShow(false));
 
+/* ---- coin badalne ka gola: full screen wale gole ke bagal mein ---- */
+const CN={BTCUSDT:'BTC',ETHUSDT:'ETH',XAUUSDT:'XAU'},cfab=document.createElement('button'),cm=document.createElement('div');
+$('cw').append(cfab,cm);
+const setCoin=v=>{if($('sym').value!==v){$('sym').value=v;$('sym').dispatchEvent(new Event('change'))}cfab.textContent=CN[v]};
+cfab.setAttribute('aria-label','Coin badlein');
+cfab.style.cssText=fab.style.cssText+';left:calc(50% + 72px);font-size:11px';
+cm.style.cssText='position:absolute;z-index:9;left:50%;bottom:78px;transform:translateX(-50%);display:none;gap:8px;padding:8px;border:1px solid #333;border-radius:14px;background:#0b0f17';
+Object.entries(CN).forEach(([v,n])=>{const b=document.createElement('button');b.textContent=n;b.dataset.s=v;cm.append(b);
+  b.style.cssText='min-width:58px;min-height:44px;margin:0;padding:6px 10px;border:2px solid #333;border-radius:12px;background:#111827;color:#fff';
+  b.onclick=()=>{setCoin(v);cmShow(false)}});
+const cmShow=v=>{cm.style.display=v?'flex':'none';cfab.setAttribute('aria-expanded',v);[...cm.children].forEach(b=>b.style.borderColor=b.dataset.s===$('sym').value?'#3b82f6':'#333')};
+cfab.onpointerdown=cm.onpointerdown=e=>e.stopPropagation();
+cfab.onclick=e=>{e.stopPropagation();fmShow(false);zShow(false);dbar.classList.add('min');cmShow(cm.style.display==='none')};
+cm.onclick=e=>e.stopPropagation();
+document.addEventListener('pointerdown',e=>{if(!cm.contains(e.target)&&e.target!==cfab)cmShow(false)},true);
+setInterval(()=>{const n=CN[$('sym').value];if(cfab.textContent!==n)cfab.textContent=n},300);
+
+/* ---- keyboard: btc / eth / xauusd ya 5, 15, 1h type karo ---- */
+const KEYS={btc:'BTCUSDT',eth:'ETHUSDT',xau:'XAUUSDT',gold:'XAUUSDT','1':'1m','1m':'1m','5':'5m','5m':'5m','15':'15m','15m':'15m','30':'30m','30m':'30m','60':'1h','1h':'1h','4':'4h','4h':'4h','240':'4h','1d':'1d'};
+let typed='',typeT=0;
+const runKey=()=>{clearTimeout(typeT);const v=KEYS[typed];typed='';if(!v)return;
+  document.querySelector('#tabs [data-tab=chart]').click();
+  if(CN[v])setCoin(v);else{pick(v);fab.textContent=v}};
+addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+  if(document.documentElement.classList.contains('gated'))return;
+  if(e.key==='Enter'&&typed){e.preventDefault();runKey();return}
+  if(!/^[a-z0-9]$/i.test(e.key))return;
+  const k=e.key.toLowerCase(),has=p=>Object.keys(KEYS).some(x=>x.startsWith(p));
+  clearTimeout(typeT);
+  typed=has(typed+k)?typed+k:has(k)?k:'';
+  if(!typed)return;
+  const v=KEYS[typed];
+  if(v&&!Object.keys(KEYS).some(x=>x.startsWith(typed)&&KEYS[x]!==v))runKey();
+  else typeT=setTimeout(runKey,900);
+});
+
 /* ---- side patti minimize: chart poori chaudai mein ---- */
 css.textContent+='#fs.nos{grid-template-columns:0 minmax(0,1fr)}#fs.nos #top{display:none}';
 const sbtn=document.createElement('button');$('cw').append(sbtn);
@@ -994,7 +1031,7 @@ setInterval(()=>{zb.style.background=zm.classList.contains('on')?'#1d4ed8':'#000
 const tray=document.createElement('div');$('cw').append(tray);
 tray.style.cssText='position:absolute;z-index:8;left:0;bottom:34px;display:flex;flex-direction:column;gap:5px';
 let hidden=get('fabmin',{});
-[[dfab,'d',-120,()=>'✏️'],[fab,'t',-72,()=>fab.textContent],[zb,'z',-24,()=>'🔍'],[zfab,'f',24,()=>'⛶']].forEach(([b,id,x,label])=>{
+[[dfab,'d',-120,()=>'✏️'],[fab,'t',-72,()=>fab.textContent],[zb,'z',-24,()=>'🔍'],[zfab,'f',24,()=>'⛶'],[cfab,'c',72,()=>cfab.textContent]].forEach(([b,id,x,label])=>{
   b.style.left=`calc(50% + ${x}px)`;b.style.touchAction='none';
   const tab=document.createElement('button');tray.append(tab);
   tab.setAttribute('aria-label','Gola wapas layein');
@@ -1119,7 +1156,6 @@ function motivate(){
 setTimeout(motivate,2000);setInterval(()=>{if(!document.hidden)motivate()},6e5);
 /* ---- themes: [bg, card, line, accent, title, chart] ---- */
 const THEMES={Original:null,
- Glass:['#0b1030','#ffffff17','#ffffff30','#5a8cff99','#ffe08a','transparent'],
  AMOLED:['#000000','#0d0d0d','#242424','#2962ff','#f0b43c','#000000'],
  Ocean:['#04141f','#0a2233','#164560','#0284c7','#5eead4','#020d15'],
  Forest:['#07130c','#0f2217','#21442f','#15803d','#bef264','#030a06'],
@@ -1134,8 +1170,7 @@ const THEMES={Original:null,
  Rose:['#1a0914','#2c1023','#5a2447','#db2777','#f9a8d4','#10040b'],
  Midnight:['#050a1f','#0c1535','#1d2d66','#3b82f6','#e2e8f0','#02061a']};
 const VARS=['--bg','--sf','--ln','--ac','--go'];
-if(!get('v8seen',false)){put('theme','Original');put('glassSeen',true);put('v8seen',true)}
-let theme=get('glassSeen',false)?get('theme','Original'):'Glass';put('glassSeen',true);put('theme',theme);if(!(theme in THEMES))theme='Original';
+let theme=get('theme','Original');if(!(theme in THEMES)){theme='Original';put('theme',theme)}
 function paintDoc(doc){
  const t=THEMES[theme];VARS.forEach((v,i)=>t?doc.documentElement.style.setProperty(v,t[i]):doc.documentElement.style.removeProperty(v));
 }
@@ -1148,8 +1183,7 @@ $('grd').onclick=()=>{gridOn=!gridOn;put('grid',gridOn);gridPaint()};
 let cbg=get('cbg','');
 function applyTheme(){
  paintDoc(document);document.body.classList.toggle('themed',theme!=='Original');
- const glass=theme==='Glass',grid=glass?'#ffffff12':'#111111';
- document.body.classList.toggle('glass',glass);
+ const grid='#111111';
  live.chart.applyOptions({grid:{vertLines:{color:grid},horzLines:{color:grid}}});
  gridPaint();
  const bg=cbg||(THEMES[theme]?.[5]??'#000000');
@@ -1162,7 +1196,6 @@ function applyTheme(){
 }
 function themeFrame(){
  const doc=$('djf')?.contentDocument;if(!doc?.body)return;paintDoc(doc);
- if(theme==='Glass'){doc.documentElement.style.setProperty('--bg','#0b1030');doc.documentElement.style.setProperty('--sf','#1b2148')}
  let st=doc.getElementById('tc');if(!st){st=doc.createElement('style');st.id='tc';doc.head.appendChild(st)}
  st.textContent=theme==='Original'?'':'.c,.g .c:first-child{background:var(--sf)}';
 }
@@ -1808,14 +1841,6 @@ header b,#when{display:block;white-space:nowrap;overflow:hidden;text-overflow:el
 #when{height:15px;font-variant-numeric:tabular-nums}
 header b{font-size:13.5px!important}
 /* Glass theme */
-body.glass,body.glass #fs.full{background:radial-gradient(circle at 12% 8%,#7c3aedaa,transparent 42%),radial-gradient(circle at 92% 34%,#06b6d488,transparent 44%),radial-gradient(circle at 30% 92%,#db277788,transparent 46%),#080c24}
-body.glass #lwc{background:transparent!important}
-body.glass :is(header,#tfs button,#top button,#top select,header button,header select,#tabs,#dbar,#rbar,#log details,#tr button){background-color:#ffffff14;border:1px solid #ffffff30;box-shadow:inset 0 1px 0 #ffffff30,0 4px 16px #0003;-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%)}
-body.glass header{border-radius:18px;margin:6px 8px}
-body.glass #tabs{border-radius:22px;margin:4px 8px 6px}
-body.glass button.on{background-color:#ffffff38!important;border-color:#ffffff80!important}
-body.glass :is(.panel:not(#p-delta),#thm,#msg){background:#0c1030b8;border-color:#ffffff30;-webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%)}
-body.glass option{background:#14183a}
 </style>
 <script>
 if(document.documentElement.classList.contains('gated')){
@@ -2258,8 +2283,8 @@ q('del').onclick=()=>{try{localStorage.removeItem(slot())}catch(e){}init()};
 /* Option B: pro trading layout */
 :root{--go:#19d3a2}
 header{padding:10px 12px}
-header #sym{order:-1;font-size:16px;font-weight:800;padding:9px 6px}
-header b{color:var(--go);font-size:12px!important}
+header #sym{display:none}
+header b{color:var(--go);font-size:17px!important}
 #tfs{gap:0;padding:0 8px;border-bottom:1px solid var(--ln)}
 body #tfs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:11px 0;color:var(--mu);box-shadow:none}
 body #tfs button.on{border-bottom-color:var(--go);color:var(--tx);background:none!important;font-weight:800}
