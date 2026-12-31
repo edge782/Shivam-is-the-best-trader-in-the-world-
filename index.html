@@ -1933,20 +1933,32 @@ function trades(){
  return all;
 }
 function openTrades(){
- /* ek position = ek hi trade (Delta jaisa) */
+ /* har entry alag trade; total hamesha Delta position ke barabar */
  const o=myPos();if(!o)return[];
- const n=Math.abs(o.size);
- return[{id:'pos',d:Math.sign(o.size),n,size:n,price:+o.entry_price}];
+ const d=Math.sign(o.size),size=Math.abs(o.size),list=trades().filter(t=>t.n>0&&t.d===d).map(t=>({...t}));
+ let extra=list.reduce((s,t)=>s+t.n,0)-size;
+ while(extra>0&&list.length){const c=Math.min(extra,list[0].n);list[0].n-=c;extra-=c;if(!list[0].n)list.shift()}
+ if(extra<0)list.unshift({id:'pos',d,n:-extra,size:-extra,price:+o.entry_price});
+ return list;
 }
-const stopsOf=type=>{const o=myPos();return o?ords.filter(x=>x.product_id===p.id&&x.stop_order_type===type&&x.side===(o.size>0?'sell':'buy')):[]};
-const stopOf=(id,type)=>stopsOf(type)[0];
+/* jis SL/Target ka trade pata nahi (Delta app se lagaya), wo pehli trade pe dikhega */
+const stopsOf=(id,type)=>{
+ const o=myPos();if(!o)return[];
+ const l=links(),open=openTrades(),ids=new Set(open.map(t=>t.id)),dead=new Set(trades().filter(t=>t.n<=0).map(t=>t.id));
+ return ords.filter(x=>{
+  if(x.product_id!==p.id||x.stop_order_type!==type||x.side!==(o.size>0?'sell':'buy'))return false;
+  const own=l[x.id];
+  return ids.has(own)?own===id:!dead.has(own)&&open[0]?.id===id;
+ });
+};
+const stopOf=(id,type)=>stopsOf(id,type)[0];
 const pnl=(t,v)=>(v-t.price)*t.d*t.n*p.contract_value;
 async function setStop(t,type,v){
- const [o,...extra]=stopsOf(type);
+ const [o,...extra]=stopsOf(t.id,type);
  const drop=x=>call('DELETE','/v2/orders','',{id:x.id,product_id:p.id});
  if(!(v>0)){for(const x of o?[o,...extra]:[])await drop(x);return}
  if((v-mark)*t.d*(type==='take_profit_order'?1:-1)<=0)throw Error((type==='take_profit_order'?'Target':'SL')+' galat taraf hai');
- if(o){await call('PUT','/v2/orders','',{id:o.id,product_id:p.id,size:t.n,stop_price:tick(v)});for(const x of extra)await drop(x);return}
+ if(o){await call('PUT','/v2/orders','',{id:o.id,product_id:p.id,size:t.n,stop_price:tick(v)});link(o.id,t.id);for(const x of extra)await drop(x);return}
  const r=await call('POST','/v2/orders','',{product_id:p.id,size:t.n,side:t.d>0?'sell':'buy',order_type:'market_order',stop_order_type:type,stop_price:tick(v),reduce_only:true,stop_trigger_method:'mark_price'});
  link(r.result.id,t.id);
 }
@@ -1954,8 +1966,9 @@ async function setStop(t,type,v){
 let lastOrder=0;
 async function cleanup(){
  /* naye order ke turant baad position der se dikh sakti hai, tab SL mat hatao */
- if(myPos()||Date.now()-lastOrder<15000)return;
- for(const o of ords.filter(o=>o.product_id===p?.id&&o.stop_order_type&&links()[o.id]))
+ if(Date.now()-lastOrder<15000)return;
+ const l=links(),flat=!myPos(),dead=new Set(trades().filter(t=>t.n<=0).map(t=>t.id));
+ for(const o of ords.filter(o=>o.product_id===p?.id&&o.stop_order_type&&l[o.id]&&(flat||dead.has(l[o.id]))))
   await call('DELETE','/v2/orders','',{id:o.id,product_id:o.product_id}).catch(e=>msg('⚠️ Purana SL/Target cancel nahi hua: '+e.message));
 }
 function drawTrades(){
@@ -1964,7 +1977,7 @@ function drawTrades(){
  const rows=list.map((t,i)=>({t,i,s:stopOf(t.id,'stop_loss_order')?.stop_price,tp:stopOf(t.id,'take_profit_order')?.stop_price}));
  const add=(price,color,title,lineStyle)=>price&&trLines.push(cs.createPriceLine({price:+price,color,title,lineStyle}));
  for(const r of rows){
-  if(drag&&sel&&r.t.id!==sel)continue;
+  if(selT()&&r.t.id!==sel)continue;
   const v=pnl(r.t,mark);
   add(r.t.price,v<0?'#ef4444':'#22c55e',`#${r.i+1} ${v<0?'−':'+'}$${Math.abs(v).toFixed(2)}`,0);
   add(r.s,'#ef4444',`#${r.i+1} SL`,2);add(r.tp,'#22c55e',`#${r.i+1} TP`,2);
@@ -2024,7 +2037,7 @@ function calc(){
 function place(){
  if(cs){const list=openTrades(),w=chart.priceScale('right').width();
   [...q('chips').children].forEach(b=>{const t=list.find(x=>String(x.id)===b.dataset.id),y=t?cs.priceToCoordinate(+t.price):null;
-   b.hidden=y==null||y<0||y>q('box').clientHeight;if(!b.hidden){b.style.top=y+'px';b.style.right=w+'px'}})}
+   b.hidden=y==null||y<0||y>q('box').clientHeight||!!(selT()&&String(t.id)!==sel);if(!b.hidden){b.style.top=y+'px';b.style.right=w+'px'}})}
  const tr=selT(),num=tr?openTrades().findIndex(t=>t.id===tr.id)+1:0;
  for(const [h,i,name] of [['sl','s','SL'],['tp','t','Target']]){
   const set=tr&&+stopOf(tr.id,TYPE[i])?.stop_price;
@@ -2120,7 +2133,7 @@ const order=()=>{
   lastOrder=Date.now();
   const r=await call('POST','/v2/orders','',body);
   if(lim||net0*d<0)return;
-  const tr={id:'pos',d,n:Math.abs(net0)+size};
+  const tr={id:String(r.result.id),d,n:size};
   await account().catch(()=>{});
   try{if(s)await setStop(tr,'stop_loss_order',s);if(t)await setStop(tr,'take_profit_order',t)}
   catch(e){throw Error('Trade lag gayi par SL/Target NAHI laga ('+e.message+')')}
@@ -2189,7 +2202,7 @@ q('open').onclick=()=>{
  chart=LightweightCharts.createChart(q('ch'),o);window.txChart=chart;chart.applyOptions({layout:{fontSize:get('pfs',10)}});cs=chart.addCandlestickSeries();l9=chart.addLineSeries({...flat,color:'#3b82f6',lineWidth:1});l15=chart.addLineSeries({...flat,color:'#f97316',lineWidth:1});vs=volume(chart);window.txCs=cs;
  chart.subscribeClick(e=>{
   if(!e.point||!p)return;
-  const near=openTrades().flatMap(t=>[t.price,stopOf(t.id,TYPE.s)?.stop_price,stopOf(t.id,TYPE.t)?.stop_price].filter(Boolean).map(v=>[t.id,Math.abs(cs.priceToCoordinate(+v)-e.point.y)])).sort((a,b)=>a[1]-b[1])[0];
+  const near=openTrades().filter(t=>!selT()||t.id===sel).flatMap(t=>[t.price,stopOf(t.id,TYPE.s)?.stop_price,stopOf(t.id,TYPE.t)?.stop_price].filter(Boolean).map(v=>[t.id,Math.abs(cs.priceToCoordinate(+v)-e.point.y)])).sort((a,b)=>a[1]-b[1])[0];
   if(near&&near[1]<30)return pick_(near[0]);
   if(sel)return pick_(sel);
  });
