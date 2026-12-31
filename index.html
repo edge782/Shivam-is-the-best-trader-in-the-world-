@@ -183,7 +183,7 @@ if(!(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode
 </div>
 <section class="panel" id="p-trend" hidden><h2>Trend har time frame pe</h2><div id="tr"></div><small>Blue: EMA9 · Orange: EMA15 · White: best trendline · Dashed white: parallel channel · Green/Red box: support/resistance · Purple: range/accumulation · White box: stop-loss zone (andaza) · Neeche bars: volume · Arrow: E = EMA cross, B = break, S = sweep</small></section>
 <section class="panel" id="p-alerts" hidden><h2 id="al">Alerts</h2><small>24 ghante baad apne aap hat jaate hain.</small><div class="row" id="coins"></div><div id="log"></div></section>
-<section class="panel" id="p-more" hidden><h2>📲 App download</h2><div class="row" style="flex-direction:column"><input id="em" type="email" placeholder="Email ID" autocomplete="username"><input id="pw" type="password" placeholder="Password" autocomplete="current-password"><button id="inst">🔒 Login karke download karein</button></div><small id="imsg" role="status"></small><h2>EMA candle siren</h2><div class="row"><button id="stest">🚨 Siren test karein</button><button id="btest">🔥 Trend siren test</button></div><h2>Bolkar notification (time frame on/off)</h2><div class="row" id="nt"></div><small id="hint">App khuli rakhein. Page dobara kholne par awaaz ke liye screen pe ek baar tap karein.</small></section>
+<section class="panel" id="p-more" hidden><h2>📲 App download</h2><div class="row" style="flex-direction:column"><input id="em" type="email" placeholder="Email ID" autocomplete="username"><input id="pw" type="password" placeholder="Password" autocomplete="current-password"><button id="inst">🔒 Login karke download karein</button></div><small id="imsg" role="status"></small><div class="row" hidden><button id="stest">🚨 Siren test karein</button><button id="btest">🔥 Trend siren test</button></div><h2>Bolkar notification (time frame on/off)</h2><div class="row" id="nt"></div><small id="hint">App khuli rakhein. Page dobara kholne par awaaz ke liye screen pe ek baar tap karein.</small></section>
 <section class="panel" id="p-delta" style="padding:0" hidden><iframe id="djf" title="Delta Journal" style="width:100%;height:100%;border:0;display:block"></iframe></section>
 </main>
 <nav id="tabs"><button data-tab="chart" class="on"><span>📈</span>Chart</button><button data-tab="draw"><span>✏️</span>Draw</button><button data-tab="replay"><span>⏪</span>Replay</button><button data-tab="trend"><span>🧭</span>Trend</button><button data-tab="delta"><span>📒</span>Delta</button><button data-tab="alerts"><span>🔔</span>Alerts<i id="go"></i></button><button data-tab="more"><span>⚙️</span>Setting</button></nav>
@@ -847,19 +847,7 @@ function stopSiren(){
  oscs.forEach(o=>{try{o.stop()}catch(e){}});oscs=[];
 }
 /* big = teeno time frame ek trend: 15 sec, do awaazein, lagataar vibration */
-function siren(big){
- if(document.documentElement.classList.contains('gated'))return;
- if(bigOn&&!big)return;
- stopSiren();bigOn=!!big;$('mute').hidden=false;muteT=setTimeout(stopSiren,big?15000:6000);
- navigator.vibrate?.(Array(big?13:8).fill(big?[1100,50]:[600,120]).flat());
- if(!actx)return;
- const t=actx.currentTime,step=big?.5:.7,reps=big?30:8;
- oscs=(big?[['square',650,1600],['sawtooth',950,2400]]:[['square',650,1500]]).map(([type,lo,hi])=>{
-  const o=actx.createOscillator(),g=actx.createGain();o.type=type;g.gain.value=1;
-  for(let i=0;i<reps;i++){o.frequency.setValueAtTime(lo,t+i*step);o.frequency.linearRampToValueAtTime(hi,t+i*step+step/2);o.frequency.linearRampToValueAtTime(lo,t+i*step+step)}
-  o.connect(g).connect(actx.destination);o.start();o.stop(t+reps*step);return o;
- });
-}
+function siren(){} /* siren band */
 $('mute').onclick=stopSiren;$('stest').onclick=()=>{unlock();siren()};$('btest').onclick=()=>{unlock();siren(true)};
 
 let lvOn=get('lv',true),lastDraw=null,gbOn=get('gb',true);
@@ -2557,7 +2545,7 @@ document.getElementById('tx-demo').closest('.r').append(document.getElementById(
 })();
 </script>
 <style>/* speed */*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.glow,#gate h1,#gate .star,#tx-go,#tx-upd,#tx-open,#tx button.on{animation:none!important}</style>
-<style>/* swipe: ye dono button hata diye */#tx-open,#tabs [data-tab="trend"]{display:none!important}</style>
+<style>/* swipe: ye dono button hata diye */#tx-open,#tabs [data-tab="trend"]{display:none!important}html,body{overscroll-behavior-x:none}</style>
 <script>
 (()=>{
  let a=null;
@@ -2586,34 +2574,22 @@ document.getElementById('tx-demo').closest('.r').append(document.getElementById(
 })();
 </script>
 <script>
-/* MacBook: trackpad par do ungli ka swipe, ya keyboard ke ← → */
+/* MacBook: keyboard ke ← → */
 (()=>{
  const $=i=>document.getElementById(i),tabBtn=n=>document.querySelector(`#tabs [data-tab="${n}"]`);
  const screen=()=>!$('tx').hidden?'tx':!$('p-trend').hidden?'p-trend':$('cw').offsetWidth?'cw':'';
- /* left = ungli right se left (ya → key) */
- const move=(id,left)=>{
-  if(id==='cw'&&left)$('tx-open').click();
-  else if(id==='cw')tabBtn('trend').click();
-  else if(id==='tx'&&!left)$('tx-open').click();
-  else if(id==='p-trend'&&left)tabBtn('chart').click();
- };
- addEventListener('keydown',e=>{
-  if(!['ArrowLeft','ArrowRight'].includes(e.key)||e.repeat||e.shiftKey||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('input,select,textarea'))return;
-  const id=screen();if(!id||document.documentElement.classList.contains('gated'))return;
-  e.preventDefault();move(id,e.key==='ArrowRight');
- });
- let sum=0,done=false,idle;
- addEventListener('wheel',e=>{
-  const box=e.target.closest?.('#cw,#tx,#p-trend');
-  if(!box||e.ctrlKey||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
-  /* pointer kahin bhi ho; sirf sideways scroll hone wali patti ko chhod do */
-  for(let n=e.target;n&&n!==box;n=n.parentElement)if(n.scrollWidth>n.clientWidth+2&&/auto|scroll/.test(getComputedStyle(n).overflowX))return;
-  e.preventDefault();e.stopPropagation();
-  clearTimeout(idle);idle=setTimeout(()=>{sum=0;done=false},300);
-  if(done)return;
-  sum+=e.deltaX;
-  if(Math.abs(sum)>120){done=true;move(box.id,sum>0)}
- },{capture:true,passive:false});
+  /* → aage: Chart > Trading chart > Trend; ← ulta */
+  addEventListener('keydown',e=>{
+   if(!['ArrowLeft','ArrowRight'].includes(e.key)||e.shiftKey||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('input,textarea,[contenteditable]'))return;
+   const id=screen(),tv=$('tv');if(!id||(tv&&!tv.hidden)||document.documentElement.classList.contains('gated'))return;
+   e.preventDefault();e.stopPropagation();if(e.repeat)return;
+   document.activeElement?.blur?.();
+   const list=['cw','tx','p-trend'],to=list[(list.indexOf(id)+(e.key==='ArrowRight'?1:2))%3];
+   if(id==='tx')$('tx-open').click();
+   if(to==='tx')$('tx-open').click();
+   else if(to==='p-trend')tabBtn('trend').click();
+   else if(id==='p-trend')tabBtn('chart').click();
+  },true);
 })();
 </script>
 </body>
