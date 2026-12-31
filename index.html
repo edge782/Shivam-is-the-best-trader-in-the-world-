@@ -2560,5 +2560,36 @@ document.getElementById('tx-demo').closest('.r').append(document.getElementById(
  },{capture:true,passive:true});
 })();
 </script>
+<script>
+/* MacBook: trackpad par do ungli ka swipe, ya keyboard ke ← → */
+(()=>{
+ const $=i=>document.getElementById(i),tabBtn=n=>document.querySelector(`#tabs [data-tab="${n}"]`);
+ const screen=()=>!$('tx').hidden?'tx':!$('p-trend').hidden?'p-trend':$('cw').offsetWidth?'cw':'';
+ /* left = ungli right se left (ya → key) */
+ const move=(id,left)=>{
+  if(id==='cw'&&left)$('tx-open').click();
+  else if(id==='cw')tabBtn('trend').click();
+  else if(id==='tx'&&!left)$('tx-open').click();
+  else if(id==='p-trend'&&left)tabBtn('chart').click();
+ };
+ addEventListener('keydown',e=>{
+  if(!['ArrowLeft','ArrowRight'].includes(e.key)||e.repeat||e.shiftKey||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('input,select,textarea'))return;
+  const id=screen();if(!id||document.documentElement.classList.contains('gated'))return;
+  e.preventDefault();move(id,e.key==='ArrowRight');
+ });
+ let sum=0,done=false,idle;
+ addEventListener('wheel',e=>{
+  const box=e.target.closest?.('#cw,#tx,#p-trend');
+  if(!box||e.ctrlKey||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
+  /* pointer kahin bhi ho; sirf sideways scroll hone wali patti ko chhod do */
+  for(let n=e.target;n&&n!==box;n=n.parentElement)if(n.scrollWidth>n.clientWidth+2&&/auto|scroll/.test(getComputedStyle(n).overflowX))return;
+  e.preventDefault();e.stopPropagation();
+  clearTimeout(idle);idle=setTimeout(()=>{sum=0;done=false},300);
+  if(done)return;
+  sum+=e.deltaX;
+  if(Math.abs(sum)>120){done=true;move(box.id,sum>0)}
+ },{capture:true,passive:false});
+})();
+</script>
 </body>
 </html>
