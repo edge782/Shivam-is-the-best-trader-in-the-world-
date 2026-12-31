@@ -2515,5 +2515,33 @@ document.getElementById('tx-demo').closest('.r').append(document.getElementById(
 })();
 </script>
 <style>/* speed */*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.glow,#gate h1,#gate .star,#tx-go,#tx-upd,#tx-open,#tx button.on{animation:none!important}</style>
+<style>/* swipe: ye dono button hata diye */#tx-open,#tabs [data-tab="trend"]{display:none!important}</style>
+<script>
+(()=>{
+ let a=null;
+ const $=i=>document.getElementById(i),tabBtn=n=>document.querySelector(`#tabs [data-tab="${n}"]`);
+ addEventListener('touchstart',e=>{
+  a=null;const t=e.target,box=t.closest?.('#cw,#tx-box,#p-trend');
+  if(!box||e.touches.length!==1||t.closest('button,select,input,textarea,#dbar,#rp'))return;
+  if(box.id==='cw'&&$('dbar').querySelector('button.on')?.dataset.t)return; /* drawing ke time swipe band */
+  const r=box.getBoundingClientRect(),p=e.touches[0];
+  let range=null;try{if(box.id==='cw')range=live.chart.timeScale().getVisibleLogicalRange()}catch(x){}
+  a={id:box.id,x:p.clientX,y:p.clientY,f:(p.clientX-r.left)/r.width,t:Date.now(),range};
+ },{capture:true,passive:true});
+ addEventListener('touchend',e=>{
+  if(!a||e.touches.length)return;
+  const s=a,p=e.changedTouches[0],dx=p.clientX-s.x,dy=p.clientY-s.y;a=null;
+  if(Date.now()-s.t>500||Math.abs(dx)<70||Math.abs(dx)<2*Math.abs(dy))return;
+  const left=dx<0;let go;
+  if(s.id==='cw'&&left&&s.f>.7)go=()=>$('tx-open').click();
+  else if(s.id==='cw'&&!left&&s.f<.3)go=()=>tabBtn('trend').click();
+  else if(s.id==='tx-box'&&!left&&s.f<.3)go=()=>$('tx-open').click();
+  else if(s.id==='p-trend'&&left&&s.f>.7)go=()=>tabBtn('chart').click();
+  else return;
+  /* swipe se chart khisak gaya ho to wapas, phir screen badlo */
+  setTimeout(()=>{try{if(s.range)live.chart.timeScale().setVisibleLogicalRange(s.range)}catch(x){}go()},60);
+ },{capture:true,passive:true});
+})();
+</script>
 </body>
 </html>
