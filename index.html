@@ -88,6 +88,7 @@ body #tr#tr button.msd.hi{background:#eab30821;border-color:#eab308}
 #tr{display:flex;flex-direction:column;justify-content:flex-start;gap:6px}
 body #tr#tr button{flex:none;touch-action:manipulation}
 #tr .cv{display:none}
+body #tr#tr button[data-open]{outline:2px solid #fff;outline-offset:-3px}
 body #tr#tr button[data-open] .cv{display:block;flex:none;height:62vh}
 #log details{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:0 10px;margin-top:6px}
 #log summary{padding:9px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1478,6 +1479,19 @@ TF.forEach(t=>{$('tr'+t).onclick=()=>{
  trTimer=setTimeout(()=>{trLast='';if(was)delete b.dataset.open},350);
 }});
 $('sym').onchange=()=>{TF.forEach(t=>{const b=$('tr'+t);b.v?.chart.remove();b.v=b.d=null;b.textContent=t;b.className=''});stopReplay();put('sym',sym());state={};S=null;lastDraw=null;$('st').textContent='Strategy check ho rahi hai…';lastC=null;fit=true;round=0;clear(live);live.cs.setData([]);live.l9.setData([]);live.l15.setData([]);live.ed.setData([]);live.vs.setData([]);live.cs.setMarkers([]);$('info').textContent='Chart load ho raha hai…';quick();tick()};
+/* Trend screen: ↑ ↓ se time frame badlo, Enter se main chart */
+addEventListener('keydown',e=>{
+ if(!['ArrowUp','ArrowDown','Enter'].includes(e.key)||e.shiftKey||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+ if($('p-trend').hidden||!$('tx').hidden||document.documentElement.classList.contains('gated'))return;
+ let i=TF.findIndex(t=>'open' in $('tr'+t).dataset);
+ if(e.key==='Enter'){if(i<0)return;e.preventDefault();e.stopPropagation();pick(TF[i]);tab('chart');return}
+ e.preventDefault();e.stopPropagation();
+ const up=e.key==='ArrowUp';i=i<0?(up?TF.length-1:0):Math.max(0,Math.min(TF.length-1,i+(up?-1:1)));
+ clearTimeout(trTimer);trLast='';
+ TF.forEach(x=>delete $('tr'+x).dataset.open);
+ const t=TF[i],b=$('tr'+t);b.dataset.open='';
+ requestAnimationFrame(()=>{if(b.d)mini(t,b.d,b.tr);b.scrollIntoView({block:'nearest'})});
+},true);
 /* Trend tab kholte hi saare time frame refresh */
 document.querySelector('[data-tab="trend"]')?.addEventListener('click',()=>{round=0;requestAnimationFrame(()=>{trendOpen();tick()})});
 addEventListener('resize',trendOpen);
