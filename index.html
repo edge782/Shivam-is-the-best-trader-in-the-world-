@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<script>for(const e of['pointerdown','pointermove','pointerup','touchmove','wheel','keydown'])addEventListener(e,()=>{window.hot=performance.now()+1500},{capture:true,passive:true});</script>
 <script>
 /* koi bhi error screen pe dikhao */
 addEventListener('error',e=>{const t=e.target,m=t?.tagName==='SCRIPT'?'Library load nahi hui: '+t.src:e.message&&e.message+' (line '+e.lineno+')';if(!m)return;const show=()=>{const d=document.createElement('div');d.textContent='⚠️ '+m;d.style.cssText='position:fixed;left:8px;right:8px;top:90px;z-index:998;background:#b91c1c;color:#fff;padding:10px;border-radius:8px';document.body.append(d)};document.body?show():addEventListener('DOMContentLoaded',show)},true);
@@ -597,8 +599,10 @@ function zoneDraw(){
  const pts=shapePts(z.kind,x1,x2,y(z.hi),y(z.hi+z.rise),y(z.lo+z.rise),y(z.lo));
  p.setAttribute('points',pts.join(' '));
 }
+let glowT=0;
 function glowLoop(){
  requestAnimationFrame(glowLoop);
+ const n=performance.now();if(!(n<window.hot)&&n-glowT<200)return;glowT=n;
  if(document.hidden||document.getElementById('tx')?.hidden===false)return;
  zoneDraw();
  const ts=live.chart.timeScale(),w=ts.width();
@@ -925,7 +929,7 @@ function mtfPaint(){
   });
 }
 /* har screen frame par, taaki label chart ke saath chipke chalein */
-requestAnimationFrame(function follow(){requestAnimationFrame(follow);mtfPaint()});
+let mtfT=0;requestAnimationFrame(function follow(n){requestAnimationFrame(follow);if(document.hidden||!(n<window.hot)&&n-mtfT<200)return;mtfT=n;mtfPaint()});
 /* ---- time frame: upar ki bar ki jagah chart ke neeche gol button ---- */
 $('tfs').style.display='none';
 const fab=document.createElement('button'),fm=document.createElement('div');
@@ -2510,5 +2514,6 @@ document.getElementById('tx-demo').closest('.r').append(document.getElementById(
  apply();
 })();
 </script>
+<style>/* speed */*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.glow,#gate h1,#gate .star,#tx-go,#tx-upd,#tx-open,#tx button.on{animation:none!important}</style>
 </body>
 </html>
