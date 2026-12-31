@@ -2145,8 +2145,8 @@ async function account(){
  q('hist').innerHTML='<h3>Realised PnL history</h3>'
   +`<section class="sum"><b class="w">${W.length}<small>profit trade<br>${money(sum(W))}</small></b><b class="l">${L.length}<small>loss trade<br>${money(sum(L))}</small></b></section>`
   +`<section class="bar">${W.length?`<i class="w" style="flex:${W.length}"></i>`:''}${L.length?`<i class="l" style="flex:${L.length}"></i>`:''}</section><p>Net: ${col(sum(R))}</p>`
-  +R.map(x=>`<div class="${+x.amount>0?'w':+x.amount<0?'l':''}"><b>${+x.amount>0?'▲ Profit':+x.amount<0?'▼ Loss':'Barabar'} ${money(+x.amount)}</b><br>${Object.values(prods).find(y=>y.id===x.product_id)?.symbol||''} · ${new Date(x.created_at).toLocaleString('en-IN')}</div>`).join('')
-  +'<h3>Trade history (last 50)</h3>'+f.result.map(x=>`<div>${new Date(x.created_at).toLocaleString('en-IN')}<br>${x.product_symbol} ${x.side} ${x.size} @ ${x.price} · fee ${money(+x.commission)}</div>`).join('');
+  +R.map(x=>`<div class="${+x.amount>0?'w':+x.amount<0?'l':''}"><b>${+x.amount>0?'▲ Profit':+x.amount<0?'▼ Loss':'Barabar'} ${money(+x.amount)}</b><br>${Object.values(prods).find(y=>y.id===x.product_id)?.symbol||''} · ${new Date(x.created_at).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</div>`).join('')
+  +'<h3>Trade history (last 50)</h3>'+f.result.map(x=>`<div>${new Date(x.created_at).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}<br>${x.product_symbol} ${x.side} ${x.size} @ ${x.price} · fee ${money(+x.commission)}</div>`).join('');
 }
 async function send(fn){
  if(busy)return;busy=true;msg('Bhej rahe hain…');
@@ -2208,6 +2208,32 @@ for(const x of ['buy','sell'])q('o'+x).onclick=()=>{
  if(side!==x)q(x).onclick();
  sel=null;tapPreview();place();
 };
+/* keyboard: Space = qty, Enter = preview, ↑↑ = Buy, ↓↓ = Sell, Esc = cancel */
+let ready=null;
+const kbSig=()=>[p&&p.id,q('qty').value,slot()].join();
+addEventListener('keydown',e=>{
+ if(q('qty').closest('#tx').hidden||document.documentElement.classList.contains('gated')||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;
+ const el=e.target,qty=el===q('qty'),stop=()=>{e.preventDefault();e.stopImmediatePropagation()};
+ if(!qty&&el.closest?.('textarea,[contenteditable],input:not([type=checkbox])'))return;
+ if(e.code==='Space'){stop();if(e.repeat)return;ready=null;arm=0;calc();q('qty').scrollIntoView({block:'center'});q('qty').focus();q('qty').select();msg('Lot likho, phir Enter');return}
+ if(e.key==='Escape'){stop();ready=null;arm=0;el.blur?.();msg('');calc();place();return}
+ if(e.key==='Enter'&&(qty||ready)){
+  stop();if(e.repeat||!qty)return;
+  const n=+q('qty').value;
+  if(!p||!mark||loading||!Number.isInteger(n)||!(n>0))return msg('Price aur lot check karo');
+  arm=0;el.blur();calc();ready={sig:kbSig(),at:Date.now()};q('margin').scrollIntoView({block:'center'});
+  return msg(`${q('demo').checked?'DEMO':'⚠️ REAL PAISA'}: ${n} lot ${p.symbol}. ↑↑ Buy, ↓↓ Sell, Esc cancel`);
+ }
+ if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;
+ stop();
+ if(e.repeat||busy||loading||!ready)return;
+ if(ready.sig!==kbSig()||Date.now()-ready.at>30000){ready=null;arm=0;calc();place();return msg('Preview purana ho gaya. Space dabake dobara karo')}
+ el.blur?.();
+ const x=e.key==='ArrowUp'?'buy':'sell',confirming=arm&&side===x;
+ q('o'+x).click();
+ if(confirming&&!arm)ready=null;else ready.at=Date.now();
+},true);
+addEventListener('keyup',e=>{if(e.code==='Space'&&!q('qty').closest('#tx').hidden&&!e.target.closest?.('textarea,input:not([type=checkbox]):not(#tx-qty)'))e.preventDefault()},true);
 q('upd').onclick=()=>send(async()=>{
  const add={};
  for(const [i,type,name] of [['s','stop_loss_order','stop_loss_order'],['t','take_profit_order','take_profit_order']]){
@@ -2621,5 +2647,19 @@ document.getElementById('tx-demo').closest('.r').append(document.getElementById(
   },true);
 })();
 </script>
+<style>
+/* trade history: patli aur chhoti */
+#tx-hist h3{font-size:12px;margin:6px 0}
+#tx-hist div{padding:2px 5px;font-size:10px;line-height:1.3}
+#tx-hist div.w,#tx-hist div.l{border-left-width:3px}
+#tx-hist div b{font-size:11px}
+#tx-hist .sum{gap:4px}
+#tx-hist .sum b{font-size:16px;padding:3px;border-radius:6px;line-height:1.2}
+#tx-hist .sum small{font-size:9px}
+#tx-hist .bar{height:5px;margin-top:4px}
+#tx-hist p{margin:3px 0;font-size:11px}
+#tx-hist p b{font-size:11px}
+@media(min-width:800px){#tx .g{grid-template-columns:165px minmax(0,1fr)}}
+</style>
 </body>
 </html>
