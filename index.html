@@ -1403,12 +1403,16 @@ function ivPaint(b,d){
  if(b.v){(b.v.ivl||[]).forEach(l=>b.v.cs.removePriceLine(l));b.v.ivl=ivLine(b.v.cs,px,mv)}
  el.textContent=`${iv?'IV':'HV'} ±${mv>=100?Math.round(mv):+mv.toPrecision(3)}`;
 }
+const ivFix={};
+/* lines chalu candle ke open par lock; candle band hone tak nahi hilti */
 function ivMove(d){
- const px=d.at(-1).close,min=(d.at(-1).time-d.at(-2).time)/60,iv=DV[sym().replace(/USDT?$/,'')+'USD'];
+ const last=d.at(-1),step=last.time-d.at(-2).time,min=step/60,iv=DV[sym().replace(/USDT?$/,'')+'USD'];
+ const live=last.time>=Math.floor(Date.now()/1000/step)*step+19800,px=live?last.open:last.close,key=[sym(),step,live?last.time:last.time+step,!!iv].join();
+ if(ivFix[key])return ivFix[key];
  let mv;
  if(iv)mv=px*iv*Math.sqrt(min/525600);
  else{const r=d.slice(-101,-1).map((v,i,a)=>i?Math.log(v.close/a[i-1].close):0).slice(1);mv=px*Math.sqrt(r.reduce((s,x)=>s+x*x,0)/r.length)}
- return{mv,iv,px};
+ return ivFix[key]={mv,iv,px};
 }
 setTimeout(dvol,0);setInterval(dvol,3e5);
 function mini(t,d,tr){
