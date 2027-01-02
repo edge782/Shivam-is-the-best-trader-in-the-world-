@@ -1858,7 +1858,7 @@ if(document.documentElement.classList.contains('gated')){
 <div id="tx-trades"></div>
 <div id="tx-list"></div>
 <details><summary>API key (Trading permission wali)</summary><div class="r"><input id="tx-k" placeholder="API Key" autocomplete="off"><input id="tx-sec" type="password" placeholder="Secret" autocomplete="off"><button id="tx-save">Save</button><button id="tx-del">Hatao</button></div></details>
-</div><div id="tx-shots"></div><div id="tx-hist"></div></div></section>
+</div><div id="tx-hist"></div></div></section>
 <script>
 (()=>{
 const q=id=>document.getElementById('tx-'+id),INR=85,GST=1.18,IST=19800;
@@ -2222,6 +2222,15 @@ function keepFills(list,s){
  const out=[...all.values()].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).slice(-400);
  put(k,out);return out;
 }
+function viewNow(){
+ const el=q('ch'),c=window.txChart,w=el.clientWidth,h=el.clientHeight;
+ if(panel.hidden||!c||!p||!w||!h)return null;
+ const r=c.timeScale().getVisibleLogicalRange(),plot=c.timeScale().width(),ph=h-c.timeScale().height();
+ const top=window.txCs.coordinateToPrice(0),bot=window.txCs.coordinateToPrice(ph);
+ if(!r||top==null||bot==null||!(top>bot))return null;
+ const v={sym:p.symbol,tf:q('tf').value,w,h,bar:plot/(r.to-r.from),top,bot,rel:(top-bot)/((top+bot)/2),font:get('pfs',10)};
+ put('txview',v);return v;
+}
 function shotSync(s){
  const all=keepFills(fills,s),since=get('tx_since_'+s,null);
  /* pehli baar: purani trades ki photo nahi banani */
@@ -2234,7 +2243,7 @@ function shotSync(s){
    const key=[s,sym,t.id].join(':');let r=recs.find(x=>x.key===key);
    if(!r){
     if(t.at0<=since||get('tx_gone',[]).includes(key))continue;
-    r={key,slot:s,sym,id:t.id,tf:q('tf').value,entryAt:t.at0,shot:'',stops:{}};recs.unshift(r);
+    const v=viewNow();r={key,slot:s,sym,id:t.id,tf:v?.tf||q('tf').value,view:v,entryAt:t.at0,shot:'',stops:{}};recs.unshift(r);
    }
    if(r.exitAt&&r.shot==='closed')continue;
    Object.assign(r,{d:t.d,lots:t.size,entry:t.price,cv:+pr.contract_value});
@@ -2246,7 +2255,7 @@ function shotSync(s){
      if(l[o.id]?l[o.id]!==t.id:!first)continue;
      const type=o.stop_order_type===TYPE.s?'sl':'tp';r[type]=+o.stop_price;r.stops[o.id]=type;
     }
-   }else Object.assign(r,{exitAt:t.xAt,exit:t.xv/t.xq,exitOrder:String(t.xOrder),pnl:(t.xv/t.xq-t.price)*t.d*t.size*pr.contract_value-t.fee,fee:t.fee});
+   }else Object.assign(r,{exitView:r.exitView||viewNow(),exitAt:t.xAt,exit:t.xv/t.xq,exitOrder:String(t.xOrder),pnl:(t.xv/t.xq-t.price)*t.d*t.size*pr.contract_value-t.fee,fee:t.fee});
   }
  }
  put(SHOTS,recs.slice(0,100));
@@ -2263,50 +2272,59 @@ async function exitReason(r){
 }
 /* us time ke candle alag se laake, chhupe hue chart par banake photo */
 async function makeShot(r){
+ const v=r.exitView||r.view||get('txview',null)||{w:innerWidth,h:Math.max(360,innerHeight-170),bar:6,rel:.012,font:get('pfs',10),tf:r.tf};
  const names=Object.keys(SEC),end=r.exitAt||Date.now();
- let i=Math.max(0,names.indexOf(r.tf));
- while(i<names.length-1&&(end-r.entryAt)/1000/SEC[names[i]]>600)i++;
+ let i=Math.max(0,names.indexOf(v.tf));
+ /* bahut lambi trade ho tabhi bada time frame */
+ while(i<names.length-1&&(end-r.entryAt)/1000/SEC[names[i]]*v.bar>v.w*3)i++;
  const tf=names[i],sec=SEC[tf],bar=ms=>Math.floor(ms/1000/sec)*sec+IST;
- const res=await call('GET','/v2/history/candles',`?resolution=${tf}&symbol=${r.sym}&start=${Math.floor(r.entryAt/1000)-150*sec}&end=${Math.floor(end/1000)+sec}`);
+ const need=Math.ceil(v.w*3/v.bar),from0=Math.min(Math.floor(r.entryAt/1000),Math.floor(end/1000)-need*sec)-150*sec;
+ const res=await call('GET','/v2/history/candles',`?resolution=${tf}&symbol=${r.sym}&start=${Math.max(from0,Math.floor(end/1000)-1900*sec)}&end=${Math.floor(end/1000)+sec}`);
  const d=res.result.map(x=>({time:x.time+IST,open:+x.open,high:+x.high,low:+x.low,close:+x.close,vol:+x.volume||0})).sort((a,b)=>a.time-b.time);
  const idx=t=>{let n=d.findIndex(c=>c.time>t);return Math.max(0,(n<0?d.length:n)-1)};
  const a=idx(bar(r.entryAt)),b=r.exitAt?idx(bar(r.exitAt)):null;
- /* abhi wali candle aane tak ruko */
  if(!d.length||d[a].time!==bar(r.entryAt)&&Date.now()-r.entryAt<60000)throw Error('candle abhi nahi aayi');
- const W=1280,H=720,TOP=150,el=document.createElement('div');
+ const last=b??d.length-1,H=v.h;
+ /* candle utni hi chaudi; trade screen se lambi ho to photo chaudi karo */
+ const W=Math.round(Math.max(v.w,Math.min(v.w*3,(last-a+14)*v.bar+70))),el=document.createElement('div');
  el.style.cssText=`position:fixed;left:-9999px;top:0;width:${W}px;height:${H}px`;document.body.append(el);
- const ch=LightweightCharts.createChart(el,{width:W,height:H,layout:{background:{color:'#000000'},textColor:'#c3cad8',fontSize:15},grid:{vertLines:{color:'#151515'},horzLines:{color:'#151515'}},timeScale:{timeVisible:true}});
+ const ch=LightweightCharts.createChart(el,{width:W,height:H,layout:{background:{color:'#000'},textColor:'#8490a6',fontSize:v.font},grid:{vertLines:{color:'#111'},horzLines:{color:'#111'}},timeScale:{timeVisible:true}});
  try{
-  const prec=(String(prods[r.sym]?.tick_size??'0.01').split('.')[1]||'').length,px=v=>(+v).toFixed(prec);
-  const levels=[r.entry,r.exit,r.sl,r.tp].filter(Boolean);
-  const cs=ch.addCandlestickSeries({priceFormat:{type:'price',precision:prec,minMove:10**-prec},priceLineVisible:false,lastValueVisible:false,autoscaleInfoProvider:o=>{const x=o();if(x){x.priceRange.minValue=Math.min(x.priceRange.minValue,...levels);x.priceRange.maxValue=Math.max(x.priceRange.maxValue,...levels)}return x}});
+  const prec=(String(prods[r.sym]?.tick_size??'0.01').split('.')[1]||'').length,px=x=>(+x).toFixed(prec);
+  /* upar-neeche ka zoom bhi trading chart wala */
+  const lo=Math.min(r.entry,r.exit??r.entry),hi=Math.max(r.entry,r.exit??r.entry);
+  const same=v.sym===r.sym&&v.top!=null,size=Math.max(same?v.top-v.bot:v.rel*r.entry,(hi-lo)/.75);
+  let mid=same?(v.top+v.bot)/2:(lo+hi)/2;
+  if(lo<mid-size*.4||hi>mid+size*.4)mid=(lo+hi)/2;
+  const cs=ch.addCandlestickSeries({priceFormat:{type:'price',precision:prec,minMove:+prods[r.sym]?.tick_size||.01},autoscaleInfoProvider:()=>({priceRange:{minValue:mid-size/2,maxValue:mid+size/2}})});
+  ch.priceScale('right').applyOptions({scaleMargins:{top:0,bottom:0}});
   cs.setData(d);
-  ch.priceScale('right').applyOptions({scaleMargins:{top:.08,bottom:.23}});
-  for(const [len,color] of [[9,'#3b82f6'],[15,'#f97316']]){const v=ema(d,len);ch.addLineSeries({...flat,color,lineWidth:2}).setData(d.map((c,n)=>({time:c.time,value:v[n]})))}
+  for(const [len,color] of [[9,'#3b82f6'],[15,'#f97316']]){const e=ema(d,len);ch.addLineSeries({...flat,color,lineWidth:1}).setData(d.map((c,n)=>({time:c.time,value:e[n]})))}
   volume(ch).setData(d.map(vbar));
-  const line=(price,color,title,lineStyle)=>price&&cs.createPriceLine({price,color,title,lineStyle,lineWidth:2});
+  const line=(price,color,title,lineStyle)=>price&&cs.createPriceLine({price,color,title,lineStyle,lineWidth:1});
   line(r.entry,'#3b82f6','ENTRY',0);line(r.sl,'#ef4444','SL',2);line(r.tp,'#22c55e','TARGET',2);line(r.exit,'#facc15','EXIT',0);
-  const buy=r.d>0,marks=[{time:d[a].time,position:buy?'belowBar':'aboveBar',color:'#60a5fa',shape:buy?'arrowUp':'arrowDown',size:2,text:`ENTRY ${buy?'BUY':'SELL'} ${px(r.entry)}`}];
-  if(b!==null)marks.push({time:d[b].time,position:buy?'aboveBar':'belowBar',color:'#facc15',shape:buy?'arrowDown':'arrowUp',size:2,text:`EXIT ${px(r.exit)}`});
+  const buy=r.d>0,marks=[{time:d[a].time,position:buy?'belowBar':'aboveBar',color:'#60a5fa',shape:buy?'arrowUp':'arrowDown',text:'ENTRY'}];
+  if(b!==null)marks.push({time:d[b].time,position:buy?'aboveBar':'belowBar',color:'#facc15',shape:buy?'arrowDown':'arrowUp',text:'EXIT'});
   cs.setMarkers(marks);
-  const last=b??d.length-1,from=Math.min(a-30,last-70);
-  ch.timeScale().setVisibleLogicalRange({from,to:last+8});
-  const shot=ch.takeScreenshot();
-  const o=document.createElement('canvas');o.width=W;o.height=H+TOP;const g=o.getContext('2d');
-  g.fillStyle='#000';g.fillRect(0,0,o.width,o.height);g.drawImage(shot,0,TOP,W,H);
-  const ts=ch.timeScale(),plotW=ts.width(),plotH=H-ts.height();
+  const ts=ch.timeScale(),to=last+4;
+  ch.takeScreenshot();/* price scale ki chaudai pata karne ke liye */
+  ts.setVisibleLogicalRange({from:to-ts.width()/v.bar,to});
+  const shot=ch.takeScreenshot(),k=shot.width/W,TOP=r.exitAt?92:62;
+  const o=document.createElement('canvas');o.width=shot.width;o.height=shot.height+Math.round(TOP*k);const g=o.getContext('2d');
+  g.fillStyle='#000';g.fillRect(0,0,o.width,o.height);g.drawImage(shot,0,Math.round(TOP*k));
+  g.scale(k,k);
+  const plotW=ts.width(),plotH=H-ts.height();
   g.save();g.beginPath();g.rect(0,TOP,plotW,plotH);g.clip();g.translate(0,TOP);
-  shotDrawings(g,r.sym,d,sec,ts,cs,plotW);
-  /* entry aur exit wali candle par patti */
-  for(const [n,color] of [[a,'#3b82f6'],[b,'#facc15']]){if(n===null)continue;const x=ts.logicalToCoordinate(n),w=ts.logicalToCoordinate(1)-ts.logicalToCoordinate(0);g.fillStyle=color+'30';g.fillRect(x-w/2-2,0,w+4,plotH)}
-  g.restore();
-  const text=(t,x,y,color='#dde4f0',size=24,bold='')=>{g.fillStyle=color;g.font=`${bold} ${size}px system-ui,sans-serif`;g.fillText(t,x,y,g.textAlign==='right'?420:W-x-16)};
-  text(`${r.slot==='dt_demo'?'DEMO':'REAL'} · ${r.sym} · ${buy?'BUY (Long)':'SELL (Short)'} · ${r.lots} lot · ${tf}`,16,36,buy?'#22c55e':'#ef4444',28,'bold');
-  text(`Entry: ${dt(r.entryAt)}  @ ${px(r.entry)}`,16,70,'#93c5fd');
-  text(r.exitAt?`Exit:  ${dt(r.exitAt)}  @ ${px(r.exit)}  · ${WHY[r.why]}`:'Exit:  trade abhi khuli hai',16,102,'#fde68a');
-  text(`SL: ${r.sl?px(r.sl):'—'}   Target: ${r.tp?px(r.tp):'—'}`+(r.exitAt?`   Samay: ${span(r.exitAt-r.entryAt)}`:''),16,134);
-  if(r.exitAt){g.textAlign='right';text(`${r.pnl<0?'LOSS −':'PROFIT +'}$${Math.abs(r.pnl).toFixed(2)} (₹${Math.abs(r.pnl*INR).toFixed(0)})`,W-16,36,r.pnl<0?'#ef4444':'#22c55e',30,'bold');text(`fee $${r.fee.toFixed(2)} kaatkar`,W-16,66,'#8592aa',18)}
-  return await new Promise((ok,no)=>o.toBlob(x=>x?ok(x):no(Error('photo nahi bani')),'image/jpeg',.9));
+  shotDrawings(g,r.sym,d,sec,ts,cs,plotW);g.restore();
+  const text=(t,y,color,size=12,bold='')=>{g.fillStyle=color;g.font=`${bold} ${size}px system-ui,sans-serif`;g.fillText(t,8,y,W-16)};
+  text(`${r.slot==='dt_demo'?'DEMO':'REAL'} · ${r.sym} · ${buy?'BUY':'SELL'} · ${r.lots} lot · ${tf}`,17,buy?'#22c55e':'#ef4444',13,'bold');
+  text(`Entry: ${dt(r.entryAt)} @ ${px(r.entry)}`,34,'#93c5fd');
+  if(r.exitAt){
+   text(`Exit: ${dt(r.exitAt)} @ ${px(r.exit)} · ${WHY[r.why]}`,51,'#fde68a');
+   text(`${r.pnl<0?'LOSS −':'PROFIT +'}$${Math.abs(r.pnl).toFixed(2)} (₹${Math.abs(r.pnl*INR).toFixed(0)}) · fee kaatkar`,69,r.pnl<0?'#ef4444':'#22c55e',13,'bold');
+  }
+  text(`SL: ${r.sl?px(r.sl):'—'}  Target: ${r.tp?px(r.tp):'—'}`+(r.exitAt?`  Samay: ${span(r.exitAt-r.entryAt)}`:''),r.exitAt?86:52,'#dde4f0');
+  return await new Promise((ok,no)=>o.toBlob(x=>x?ok(x):no(Error('photo nahi bani')),'image/png'));
  }finally{ch.remove();el.remove()}
 }
 /* trade chart aur main chart ki drawings bhi photo me */
@@ -2335,13 +2353,13 @@ async function shotRun(){
    if(!r||r.slot!==slot()||!prods[r.sym])continue;
    const want=r.exitAt?'closed':'open',sig=[r.sl,r.tp,r.lots].join();
    /* entry photo: SL/Target pehle minute me lage to ek baar nayi */
-   if(r.shot===want&&!(want==='open'&&r.sig!==sig&&Date.now()-r.made<60000))continue;
+   if(r.shot===want&&r.rv===2&&!(want==='open'&&r.sig!==sig&&Date.now()-r.made<60000))continue;
    try{
     if(r.exitAt&&!r.why){r.why=await exitReason(r);shotSave(key,{why:r.why})}
     const blob=await makeShot(r);
     if(r.slot!==slot())break;
     await shotIO('readwrite',s=>s.put(blob,key));
-    shotSave(key,{shot:want,sig,made:r.made&&want==='open'?r.made:Date.now()});
+    shotSave(key,{rv:2,shot:want,sig,made:r.made&&want==='open'?r.made:Date.now()});
     paintShots();
    }catch(e){q('msg').textContent='⚠️ Screenshot nahi bana, dobara koshish hogi: '+e.message}
   }
@@ -2349,33 +2367,45 @@ async function shotRun(){
 }
 const shotUrls={};
 let shotSig='';
+const tBox=document.createElement('div'),tBtn=document.createElement('button'),tList=document.createElement('div');
+tBox.id='shotbox';tBtn.id='shotbtn';tBtn.type='button';tList.id='shotlist';tList.hidden=true;tBox.append(tBtn,tList);
+document.getElementById('trw').before(tBox);
+tBtn.onclick=async()=>{
+ tList.hidden=!tList.hidden;paintShots();
+ if(tList.hidden||!key())return;
+ /* trading chart khole bina bhi band hui trade yahan update ho */
+ try{
+  if(!Object.keys(prods).length)(await call('GET','/v2/products','?contract_types=perpetual_futures&page_size=500')).result.forEach(x=>prods[x.symbol]=x);
+  await account();shotRun();
+ }catch(e){tBtn.title=e.message}
+};
 async function paintShots(){
- const box=q('shots'),list=shotList().filter(r=>r.slot===slot()).sort((a,b)=>b.entryAt-a.entryAt);
+ const list=shotList().filter(r=>r.slot===slot()).sort((a,b)=>b.entryAt-a.entryAt);
+ tBtn.textContent=`📸 Trade Screenshot (${list.length}) ${tList.hidden?'▾':'▴'}`;
  const sig=slot()+JSON.stringify(list.map(r=>[r.key,r.shot,r.made,r.exitAt,r.lots]));
  if(sig===shotSig)return;shotSig=sig;
- const h=document.createElement('h3');h.textContent=`📸 Trade Screenshot (${list.length})`;
- const cards=list.map(r=>{
+ const rows=list.map(r=>{
   const c=document.createElement('article');c.className=r.exitAt?(r.pnl<0?'l':'w'):'o';
-  const t=document.createElement('p');
-  t.innerHTML=`<b>${r.sym} ${r.d>0?'Long':'Short'} ${r.lots} lot</b><br>Entry: ${dt(r.entryAt)}<br>`+(r.exitAt?`Exit: ${dt(r.exitAt)}<br>${WHY[r.why]||'Close'} · ${money(r.pnl)}`:'🟡 Trade khuli hai');
-  const img=new Image();img.alt='Trade chart screenshot';
-  const row=document.createElement('div'),dl=document.createElement('a'),rm=document.createElement('button');
-  dl.textContent='⬇️ Download';dl.download=`trade-${r.sym}-${r.entryAt}.jpg`;rm.textContent='🗑';rm.setAttribute('aria-label','Screenshot hatao');
+  const see=document.createElement('button'),dl=document.createElement('a'),rm=document.createElement('button');
+  see.type='button';see.className='see';
+  see.innerHTML=`<b>${r.sym} ${r.d>0?'Long':'Short'} ${r.lots} lot</b> ${r.exitAt?money(r.pnl):'🟡 khuli'}<small>${dt(r.entryAt)} · ${r.exitAt?WHY[r.why]||'Close':'entry'}${r.shot?'':' · photo ban rahi hai…'}</small>`;
+  dl.textContent='⬇️';dl.setAttribute('aria-label','Download');dl.download=`trade-${r.sym}-${r.entryAt}.png`;
+  rm.type='button';rm.textContent='🗑';rm.setAttribute('aria-label','Screenshot hatao');
   rm.onclick=()=>{if(!rm.dataset.ok){rm.dataset.ok=1;rm.textContent='Pakka?';return}put('tx_gone',[...get('tx_gone',[]),r.key].slice(-200));put(SHOTS,shotList().filter(x=>x.key!==r.key));shotIO('readwrite',s=>s.delete(r.key)).catch(()=>{});paintShots()};
-  row.append(dl,rm);c.append(img,t,row);
-  if(!r.shot){img.hidden=true;t.insertAdjacentHTML('beforeend','<br>Photo ban rahi hai…')}
-  else shotIO('readonly',s=>s.get(r.key)).then(blob=>{
+  c.append(see,dl,rm);
+  if(r.shot)shotIO('readonly',s=>s.get(r.key)).then(blob=>{
    if(!blob)return;
    const v=r.shot+r.made;
    if(shotUrls[r.key]?.v!==v){if(shotUrls[r.key])URL.revokeObjectURL(shotUrls[r.key].u);shotUrls[r.key]={v,u:URL.createObjectURL(blob)}}
-   const u=shotUrls[r.key].u;img.src=u;dl.href=u;
-   img.onclick=()=>openView({trade:true,msg:`${r.sym} ${r.d>0?'Long':'Short'} · ${dt(r.entryAt)}`},u);
+   const u=shotUrls[r.key].u;dl.href=u;
+   see.onclick=()=>openView({trade:true,msg:`${r.sym} ${r.d>0?'Long':'Short'} · ${dt(r.entryAt)}`},u);
   }).catch(()=>{});
   return c;
  });
  const empty=document.createElement('small');empty.textContent='Nayi trade lagte hi yahan photo aayegi.';
- box.replaceChildren(h,...(cards.length?cards:[empty]));
+ tList.replaceChildren(...(rows.length?rows:[empty]));
 }
+paintShots();
 const panel=document.getElementById('tx');
 q('open').onclick=()=>{
  panel.hidden=!panel.hidden;q('open').textContent=panel.hidden?'⚡':'📈';q('open').setAttribute('aria-label',panel.hidden?'Trading chart kholein':'Mera chart par wapas');if(panel.hidden)return;
@@ -2774,15 +2804,15 @@ document.getElementById('tx-demo').closest('.r').append(document.getElementById(
 @media(min-width:800px){#tx .g{grid-template-columns:165px minmax(0,1fr)}}
 </style>
 <style>
-/* Trade Screenshot column */
-#tx-shots h3{font-size:12px;margin:6px 0}
-#tx-shots article{border:1px solid #222d42;border-left:4px solid #facc15;border-radius:8px;padding:4px;margin-bottom:6px;font-size:10px}
-#tx-shots article.w{border-left-color:#22c55e}#tx-shots article.l{border-left-color:#ef4444}
-#tx-shots img{display:block;width:100%;border-radius:4px;cursor:pointer}
-#tx-shots p{margin:4px 0;line-height:1.4}#tx-shots p b{font-size:11px}
-#tx-shots article div{display:flex;justify-content:space-between;align-items:center}
-#tx-shots a{color:#60a5fa;padding:6px 0}#tx #tx-shots button{padding:4px 10px}
-@media(min-width:800px){#tx .g{grid-template-columns:165px minmax(0,1fr) 230px}#tx-shots{grid-column:3;grid-row:1;max-height:calc(100dvh - 70px);overflow:auto}}
+/* Trade Screenshot: Trend page */
+#shotbox{flex:none;margin-bottom:8px}
+#shotbtn{width:100%;padding:10px;font-weight:800;border:1px solid #60a5fa}
+#shotlist{max-height:40vh;overflow:auto;margin-top:6px}
+#shotlist article{display:flex;align-items:center;gap:6px;border:1px solid #222d42;border-left:4px solid #facc15;border-radius:8px;margin-bottom:4px;padding:0 6px}
+#shotlist article.w{border-left-color:#22c55e}#shotlist article.l{border-left-color:#ef4444}
+#shotlist .see{flex:1;min-width:0;text-align:left;background:none;border:0;padding:6px 0;font-size:12px}
+#shotlist .see small{display:block;font-size:10px}
+#shotlist a{padding:6px;text-decoration:none}#shotlist button:not(.see){padding:4px 8px}
 </style>
 </body>
 </html>
