@@ -1092,6 +1092,7 @@ function draw(full,v=live,a){
  const view=v,n=d.length-1,{chart,cs,l9,l15,extra,lines}=v;
  const lv=v!==live||lvOn;if(v===live)lastDraw=[full,a];
  const gold=gbOn?a.breaks.slice(-4).map(x=>d[x.i]):[];
+ if(v===live&&ivOn&&d.length>=30){const m=ivMove(d);lines.push(...ivLine(cs,m.px,m.mv))}
  cs.setData(edgeData(v,full,paintCandles(full,!!R&&v===live,new Set(gold.map(c=>c.time)))));
  if(v===live)setGlow(colOn?gold:[]);
  const nv=v===live?rvol(full):[];
@@ -1387,6 +1388,29 @@ function level(d,tr){
  let xy=0,xx=0,yy=0;w.forEach((v,i)=>{xy+=(i-mx)*(v.close-my);xx+=(i-mx)**2;yy+=(v.close-my)**2});
  return Math.abs(xy/xx*n/atr(c))>=4&&yy>0&&xy*xy/(xx*yy)>=.65;
 }
+/* IV range: ek candle me andazan ±move. BTC/ETH = Deribit DVOL, baaki coin = candle se volatility (HV) */
+const DV={};
+async function dvol(){
+ for(const c of ['BTC','ETH'])try{const n=Date.now(),j=await (await fetch(`https://www.deribit.com/api/v2/public/get_volatility_index_data?currency=${c}&start_timestamp=${n-864e5}&end_timestamp=${n}&resolution=3600`)).json();DV[c+'USD']=j.result.data.at(-1)[4]/100}catch(e){}
+ TF.forEach(t=>{const b=$('tr'+t);if(b&&b.d)ivPaint(b,b.d)});
+ if(lastDraw)draw(lastDraw[0],live,lastDraw[1]);
+}
+const ivLine=(cs,px,mv)=>[1,-1].map(k=>cs.createPriceLine({price:px+k*mv,color:'#b8860b',lineWidth:2,lineStyle:0,axisLabelVisible:true,title:k>0?'IV up':'IV down'}));
+let ivOn=true;try{ivOn=localStorage.getItem('ivOn')!=='0'}catch(e){}
+function ivPaint(b,d){
+ const el=b.querySelector('.ft u');if(!el||d.length<30)return;
+ const{mv,iv,px}=ivMove(d);
+ if(b.v){(b.v.ivl||[]).forEach(l=>b.v.cs.removePriceLine(l));b.v.ivl=ivLine(b.v.cs,px,mv)}
+ el.textContent=`${iv?'IV':'HV'} ±${mv>=100?Math.round(mv):+mv.toPrecision(3)}`;
+}
+function ivMove(d){
+ const px=d.at(-1).close,min=(d.at(-1).time-d.at(-2).time)/60,iv=DV[sym().replace(/USDT?$/,'')+'USD'];
+ let mv;
+ if(iv)mv=px*iv*Math.sqrt(min/525600);
+ else{const r=d.slice(-101,-1).map((v,i,a)=>i?Math.log(v.close/a[i-1].close):0).slice(1);mv=px*Math.sqrt(r.reduce((s,x)=>s+x*x,0)/r.length)}
+ return{mv,iv,px};
+}
+setTimeout(dvol,0);setInterval(dvol,3e5);
 function mini(t,d,tr){
  const b=$('tr'+t);b.d=d;b.tr=tr;const hi=level(d,tr);b.className=(tr>0?'mup':tr<0?'mdn':'msd')+(hi?' hi':'');
  if($('p-trend').hidden)return;
@@ -1399,7 +1423,8 @@ function mini(t,d,tr){
  [[v.l9,9],[v.l15,15]].forEach(([l,p])=>l.setData(ema(d,p).map((value,i)=>({time:d[i].time,value}))));
  v.vs.applyOptions({visible:false,lastValueVisible:false});
  const name=(hi?(tr?'High ':'Heavy '):'Normal ')+TN[tr][0];
- b.querySelector('.ft').innerHTML=`<i>${t}</i><b class="${TN[tr][1]}">${name}</b><em class="${TN[tr][1]}">${tr>0?'▲':tr<0?'▼':'↔'}</em>`;
+ b.querySelector('.ft').innerHTML=`<i>${t}</i><u style="text-decoration:none;font-size:11px;color:#facc15;white-space:nowrap"></u><b class="${TN[tr][1]}">${name}</b><em class="${TN[tr][1]}">${tr>0?'▲':tr<0?'▼':'↔'}</em>`;
+ ivPaint(b,d);
  requestAnimationFrame(()=>requestAnimationFrame(()=>v.chart.timeScale().setVisibleLogicalRange({from:d.length-80,to:d.length+3})));
 }
 /* side wali coin list: header ke symbol select se hi banti hai */
@@ -1451,6 +1476,11 @@ TF.forEach(t=>{
   round=0;tick();
  });
 });
+/* main chart par IV lines hide/show */
+const ivBtn=document.createElement('button'),ivTxt=()=>ivBtn.textContent=ivOn?'IV lines: on':'IV lines: off';
+ivBtn.style.cssText='position:absolute;left:8px;top:8px;z-index:20;padding:5px 9px;font-size:12px;border-radius:8px;border:1px solid #b8860b;background:#000c;color:#facc15';
+ivBtn.onclick=()=>{ivOn=!ivOn;try{localStorage.setItem('ivOn',ivOn?'1':'0')}catch(e){}ivTxt();if(lastDraw)draw(lastDraw[0],live,lastDraw[1])};
+ivTxt();if(getComputedStyle($('cw')).position==='static')$('cw').style.position='relative';$('cw').append(ivBtn);
 /* ek click: chart kholo/band karo · double click: main chart */
 let trTimer,trLast='';
 TF.forEach(t=>{$('tr'+t).onclick=()=>{
