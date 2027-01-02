@@ -2814,5 +2814,43 @@ document.getElementById('tx-demo').closest('.r').append(document.getElementById(
 #shotlist .see small{display:block;font-size:10px}
 #shotlist a{padding:6px;text-decoration:none}#shotlist button:not(.see){padding:4px 8px}
 </style>
+<style>
+/* phone jaisi navigation: baayen Trend, beech Chart, daayen Trade */
+:root{--nav:calc(44px + env(safe-area-inset-bottom))}
+body{padding-bottom:var(--nav)}
+#fs{padding-bottom:0}
+#fs.full,#tx,#tv{bottom:var(--nav)!important}
+#p-trend:not([hidden]){bottom:var(--nav)!important}
+#navbar{position:fixed;left:0;right:0;bottom:0;height:var(--nav);padding-bottom:env(safe-area-inset-bottom);z-index:69;display:flex;justify-content:center;align-items:center;gap:12%;background:#000;border-top:1px solid #262b33}
+#navbar button{width:72px;height:38px;padding:0;background:none;border:0;display:grid;justify-items:center;align-content:center;color:#8592aa;font-size:10px;line-height:1.2}
+#navbar button b{font-size:16px;line-height:1.1}
+#navbar button.on{color:#19d3a2}
+/* MacBook / mouse wale: chhote buttons ek saath */
+@media(hover:hover) and (pointer:fine){:root{--nav:34px}#navbar{gap:4px}#navbar button{width:52px;height:30px;font-size:9px}#navbar button b{font-size:12px}}
+</style>
+<nav id="navbar" aria-label="Screen badlein"><button type="button" data-n="trend"><b>|||</b>Trend</button><button type="button" data-n="chart"><b>◯</b>Chart</button><button type="button" data-n="tx"><b>▢</b>Trade</button></nav>
+<script>
+(()=>{
+ const $=i=>document.getElementById(i),bar=$('navbar'),tabBtn=n=>document.querySelector(`#tabs [data-tab="${n}"]`);
+ const now=()=>!$('tx').hidden?'tx':!$('p-trend').hidden?'trend':document.querySelector('#tabs button.on')?.dataset.tab;
+ const paint=()=>[...bar.children].forEach(b=>b.classList.toggle('on',b.dataset.n===now()));
+ bar.addEventListener('pointerdown',e=>e.stopPropagation());
+ bar.onclick=e=>{
+  const n=e.target.closest('button')?.dataset.n;if(!n)return;
+  if(!$('tv').hidden)$('tvx').click();
+  if(n==='tx'){if($('tx').hidden)$('tx-open').click()}
+  else{if(!$('tx').hidden)$('tx-open').click();tabBtn(n).click()}
+  paint();
+ };
+ setInterval(paint,300);paint();
+ /* MacBook trackpad: do ungli se aage/peeche wala swipe band. Chart ka scroll aur zoom chalta rahega */
+ addEventListener('wheel',e=>{
+  if(e.ctrlKey||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
+  for(let el=e.target;el&&el!==document.body;el=el.parentElement)
+   if(el.scrollWidth>el.clientWidth&&/auto|scroll/.test(getComputedStyle(el).overflowX))return;
+  e.preventDefault();
+ },{passive:false,capture:true});
+})();
+</script>
 </body>
 </html>
