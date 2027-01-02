@@ -141,11 +141,9 @@ header button,header select{border-radius:12px;padding:9px 12px}
 #zone{position:absolute;left:0;top:0;z-index:2;pointer-events:none;display:block}#zone polygon{fill:#ffd70008;stroke:#ffd700;stroke-width:1.1;filter:drop-shadow(0 0 2px #ffd700)}
 #when{display:block;font-size:11px;color:var(--mu);font-weight:400}
 header .ttl{margin-right:auto}
-#thm{position:fixed;inset:auto 8px 70px 8px;z-index:75;background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:60vh;overflow:auto;box-shadow:0 10px 30px #000}
 #msg{position:fixed;right:8px;top:calc(240px + env(safe-area-inset-top));z-index:65;max-width:240px;padding:8px 12px;border-radius:14px 14px 2px 14px;background:#005c4b;color:#e9edef;box-shadow:0 6px 18px #000a;animation:in .4s ease-out}
 #msg b{display:block;color:#53bdeb;font-size:12px}#msg i{display:block;text-align:right;font-size:10px;font-style:normal;opacity:.7}
 @keyframes in{from{transform:translateX(120%)}}
-body.themed #tabs button.on,body.themed #dbar button.on{background:var(--ln)}
 </style>
 <style>
 #gate{display:none}
@@ -173,7 +171,7 @@ if(!(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode
 </head>
 <body>
 <div id="gate"><h1>✨ Shivam is the best trader in the whole world ✨</h1><button id="gopen">Log in</button><div id="gform" hidden></div></div>
-<header><div class="ttl"><b>EDGEonTOP v8</b><small id="when"></small></div><button id="thb" title="Themes" aria-label="Themes">🎨</button><select id="sym" aria-label="Coin"><option>BTCUSDT</option><option>ETHUSDT</option><option>XAUUSDT</option></select></header>
+<header><div class="ttl"><b>EDGEonTOP v8</b><small id="when"></small></div><select id="sym" aria-label="Coin"><option>BTCUSDT</option><option>ETHUSDT</option><option>XAUUSDT</option></select></header>
 <div id="tfs"></div>
 <div id="info" aria-live="polite">Chart load ho raha hai…</div>
 <main>
@@ -1144,72 +1142,13 @@ function motivate(){
  document.body.appendChild(el);mt=setTimeout(()=>el.remove(),7000);
 }
 setTimeout(motivate,2000);setInterval(()=>{if(!document.hidden)motivate()},6e5);
-/* ---- themes: [bg, card, line, accent, title, chart] ---- */
-const THEMES={Original:null,
- AMOLED:['#000000','#0d0d0d','#242424','#2962ff','#f0b43c','#000000'],
- Ocean:['#04141f','#0a2233','#164560','#0284c7','#5eead4','#020d15'],
- Forest:['#07130c','#0f2217','#21442f','#15803d','#bef264','#030a06'],
- Royal:['#120a22','#1e1238','#3b2766','#7c3aed','#fcd34d','#0a0514'],
- Crimson:['#17070a','#280d13','#52202b','#e11d48','#fda4af','#0d0305'],
- Sunset:['#1a0d07','#2b170d','#57301b','#ea580c','#fdba74','#0f0703'],
- Gold:['#12100a','#211d10','#4a401d','#a16207','#ffd700','#080703'],
- Neon:['#05010d','#12062a','#3a1470','#c026d3','#22d3ee','#000000'],
- Slate:['#111827','#1f2937','#374151','#4f46e5','#93c5fd','#0b1120'],
- Coffee:['#140f0c','#241b16','#47362b','#92400e','#e7c9a9','#0c0806'],
- Teal:['#041414','#0a2424','#164a4a','#0d9488','#99f6e4','#020c0c'],
- Rose:['#1a0914','#2c1023','#5a2447','#db2777','#f9a8d4','#10040b'],
- Midnight:['#050a1f','#0c1535','#1d2d66','#3b82f6','#e2e8f0','#02061a']};
-const VARS=['--bg','--sf','--ln','--ac','--go'];
-let theme=get('theme','Original');if(!(theme in THEMES)){theme='Original';put('theme',theme)}
-function paintDoc(doc){
- const t=THEMES[theme];VARS.forEach((v,i)=>t?doc.documentElement.style.setProperty(v,t[i]):doc.documentElement.style.removeProperty(v));
-}
 let gridOn=get('grid',true);
 function gridPaint(){
  live.chart.applyOptions({grid:{vertLines:{visible:gridOn},horzLines:{visible:gridOn}}});
  $('grd').className=gridOn?'on':'';
 }
 $('grd').onclick=()=>{gridOn=!gridOn;put('grid',gridOn);gridPaint()};
-let cbg=get('cbg','');
-function applyTheme(){
- paintDoc(document);document.body.classList.toggle('themed',theme!=='Original');
- const grid='#111111';
- live.chart.applyOptions({grid:{vertLines:{color:grid},horzLines:{color:grid}}});
- gridPaint();
- const bg=cbg||(THEMES[theme]?.[5]??'#000000');
- /* halka background ho to text aur grid gehre */
- const n=parseInt(bg.slice(1),16),light=(n>>16)*.299+(n>>8&255)*.587+(n&255)*.114>140;
- live.chart.applyOptions({layout:{textColor:light?'#111827':cbg?'#cbd5e1':'#8490a6'}});
- if(cbg){const g=light?'#00000018':'#ffffff14';live.chart.applyOptions({grid:{vertLines:{color:g},horzLines:{color:g}}})}
- live.chart.applyOptions({layout:{background:{color:bg}}});$('lwc').style.background=bg;
- themeFrame();
-}
-function themeFrame(){
- const doc=$('djf')?.contentDocument;if(!doc?.body)return;paintDoc(doc);
- let st=doc.getElementById('tc');if(!st){st=doc.createElement('style');st.id='tc';doc.head.appendChild(st)}
- st.textContent=theme==='Original'?'':'.c,.g .c:first-child{background:var(--sf)}';
-}
-$('djf')?.addEventListener('load',themeFrame);
-$('thb').onclick=()=>{
- if($('thm'))return $('thm').remove();
- const box=document.createElement('div');box.id='thm';
- for(const name of Object.keys(THEMES)){
-  const b=document.createElement('button'),t=THEMES[name];b.textContent=name;b.className=name===theme?'on':'';
-  if(t&&name!==theme)Object.assign(b.style,{background:t[1],borderColor:t[3],color:t[4]});
-  b.onclick=()=>{theme=name;put('theme',name);applyTheme();box.remove()};box.appendChild(b);
- }
- const sec=document.createElement('div');sec.style.cssText='grid-column:1/-1;width:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center';
- sec.append(Object.assign(document.createElement('b'),{textContent:'Chart background',style:'width:100%'}));
- const set=c=>{cbg=c;put('cbg',c);applyTheme()};
- for(const [name,c] of [['Black','#000000'],['Gray','#374151'],['White','#ffffff'],['Theme wala','']]){
-  const b=Object.assign(document.createElement('button'),{textContent:name});b.onclick=()=>{set(c);box.remove()};sec.append(b);
- }
- const pc=Object.assign(document.createElement('input'),{type:'color',value:cbg||'#000000',title:'Apna rang chunein'});
- pc.setAttribute('aria-label','Apna chart rang chunein');pc.style.cssText='width:56px;height:36px';pc.oninput=()=>set(pc.value);
- sec.append(pc);box.append(sec);
- document.body.appendChild(box);
-};
-applyTheme();
+gridPaint();
 /* ---- app download: Firebase email login ke baad hi manifest judta hai ---- */
 const FIREBASE_KEY='AIzaSyBg4KZF38iCp6KWu2SnLgpuPqDuJu6jRuA'; // Firebase console > Project settings > firebaseConfig > apiKey
 let ask=null,unlocked=false;
@@ -1837,7 +1776,7 @@ vb.onpointermove=e=>{
 vb.onpointerup=vb.onpointercancel=e=>pts.delete(e.pointerId);
 vb.ondblclick=e=>vz.s>1?vreset():zoomAt(3,e.clientX,e.clientY);
 vb.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY<0?1.2:1/1.2,e.clientX,e.clientY)},{passive:false});
-function openView(x,src){vx_=x;pts.clear();$('vmsg').textContent=x.msg;vi.src=src;$('view').hidden=false;vreset()}
+function openView(x,src){vx_=x;$('vmk').hidden=!!x.trade;pts.clear();$('vmsg').textContent=x.msg;vi.src=src;$('view').hidden=false;vreset()}
 const vclose=()=>{$('view').hidden=true;pts.clear()};
 $('vx').onclick=vclose;$('vrs').onclick=vreset;$('vmk').onclick=()=>{vclose();showShot(vx_)};
 async function openAlert(n){
@@ -1919,7 +1858,7 @@ if(document.documentElement.classList.contains('gated')){
 <div id="tx-trades"></div>
 <div id="tx-list"></div>
 <details><summary>API key (Trading permission wali)</summary><div class="r"><input id="tx-k" placeholder="API Key" autocomplete="off"><input id="tx-sec" type="password" placeholder="Secret" autocomplete="off"><button id="tx-save">Save</button><button id="tx-del">Hatao</button></div></details>
-</div><div id="tx-hist"></div></div></section>
+</div><div id="tx-shots"></div><div id="tx-hist"></div></div></section>
 <script>
 (()=>{
 const q=id=>document.getElementById('tx-'+id),INR=85,GST=1.18,IST=19800;
@@ -1963,18 +1902,18 @@ let lev=0,trLines=[],trSig='',sel=null,sval=null;
 const TYPE={s:'stop_loss_order',t:'take_profit_order'};
 const selT=()=>sel&&p?openTrades().find(t=>t.id===sel):null;
 const pick_=id=>{arm=0;sel=sel===id?null:id;sval=null;calc();place();msg(selT()?'Trade chuni gayi: SL/Target ko drag karke chhodo':'')};
-function trades(){
+function trades(sym=p.symbol,src=fills){
  const l=links(),all=[];
- for(const f of [...fills].filter(f=>f.product_symbol===p.symbol).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at))){
+ for(const f of [...src].filter(f=>f.product_symbol===sym).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at))){
   const d=f.side==='buy'?1:-1,id=String(f.order_id??f.id);let n=+f.size;
   const opp=all.filter(t=>t.d!==d&&t.n>0).sort((a,b)=>(b.id===l[id])-(a.id===l[id]));
-  for(const t of opp){const c=Math.min(n,t.n);t.n-=c;n-=c;if(!n)break}
+  for(const t of opp){const c=Math.min(n,t.n);t.n-=c;n-=c;t.xq=(t.xq||0)+c;t.xv=(t.xv||0)+c*f.price;t.fee+=c*(+f.commission||0)/f.size;t.xAt=+new Date(f.created_at);t.xOrder=f.order_id??f.id;if(!n)break}
   if(n){
    const at=+new Date(f.created_at),has=x=>Object.values(l).includes(x);
    let t=all.find(t=>t.id===id&&t.d===d);
    /* ek hi order ke tukde (40+20) ek hi trade rahein */
    if(!t){const x=all[all.length-1];if(x&&x.d===d&&x.n>0&&at-x.at<=1500&&!(has(x.id)&&has(id))){t=x;if(has(id))t.id=id}}
-   if(t){t.at=at;t.price=(t.price*t.size+n*f.price)/(t.size+n);t.n+=n;t.size+=n}else all.push({id,d,n,size:n,price:+f.price,at})}
+   if(t){t.at=at;t.price=(t.price*t.size+n*f.price)/(t.size+n);t.n+=n;t.size+=n;t.fee+=n*(+f.commission||0)/f.size}else all.push({id,d,n,size:n,price:+f.price,at,at0:at,fee:n*(+f.commission||0)/f.size})}
  }
  return all;
 }
@@ -2140,6 +2079,7 @@ async function account(){
  q('list').innerHTML='<h3>Positions</h3>'+(pos.filter(x=>+x.size).map(x=>`<div>${x.product_symbol} ${x.size>0?'Long':'Short'} ${Math.abs(x.size)} @ ${x.entry_price} <button data-close="${x.product_id}">Close</button></div>`).join('')||'<div>Koi nahi</div>')
   +'<h3>Pending orders</h3>'+ords.filter(o=>!o.stop_order_type).map(o=>`<div>${o.product_symbol} ${o.side} ${o.size} @ ${o.limit_price} <button data-cancel="${o.id}" data-pid="${o.product_id}">Cancel</button></div>`).join('');
  fills=f.result;
+ shotSync(slotNow);
  if(p){lev=+(await call('GET',`/v2/products/${p.id}/orders/leverage`).catch(()=>null))?.result?.leverage||0;await cleanup()}
  const R=tx.result.filter(x=>x.transaction_type==='cashflow'),W=R.filter(x=>+x.amount>0),L=R.filter(x=>+x.amount<0),sum=a=>a.reduce((n,x)=>n+ +x.amount,0);
  q('hist').innerHTML='<h3>Realised PnL history</h3>'
@@ -2150,7 +2090,7 @@ async function account(){
 }
 async function send(fn){
  if(busy)return;busy=true;msg('Bhej rahe hain…');
- try{await fn();msg('✅ Ho gaya');dirty=false;await account()}
+ try{await fn();msg('✅ Ho gaya');dirty=false;await account();for(const ms of [2000,5000])setTimeout(()=>{if(!busy)account().catch(()=>{})},ms)}
  catch(e){msg('⚠️ '+e.message+' — dobara dabane se pehle Delta pe positions/orders check karo')}
  finally{busy=false;q('list').querySelectorAll('[data-ok]').forEach(b=>delete b.dataset.ok)}
 }
@@ -2254,7 +2194,7 @@ q('list').onclick=e=>{
 for(const s of['buy','sell'])q(s).onclick=()=>{side=s;q('buy').className=s==='buy'?'on':'';q('sell').className=s==='sell'?'on':'';arm=0;if(!myPos()&&mark)defaults()};
 for(const i of['qty','type','lim','s','t'])q(i).oninput=()=>{q('lim').hidden=q('type').value!=='limit_order';arm=0;if(i==='s'||i==='t')dirty=true;calc()};
 async function init(){
- msg('Load ho raha hai…');q('sym').innerHTML='';prods={};p=null;mark=0;gen++;pos=[];ords=[];fills=[];equity=null;q('list').innerHTML=q('hist').innerHTML='';
+ msg('Load ho raha hai…');q('sym').innerHTML='';prods={};p=null;mark=0;gen++;pos=[];ords=[];fills=[];equity=null;q('list').innerHTML=q('hist').innerHTML='';paintShots();
  try{
   const r=await call('GET','/v2/products','?contract_types=perpetual_futures&page_size=500');
   const first=['BTCUSD','ETHUSD','PAXGUSD'],rank=s=>first.indexOf(s)+1||9;
@@ -2263,6 +2203,178 @@ async function init(){
   msg('');try{await account()}catch(e){msg('⚠️ Account: '+e.message)}
   await load();
  }catch(e){msg('⚠️ Delta se connect nahi hua: '+e.message)}
+}
+/* ---- Trade Screenshot: entry par chart ki photo, close hone par usi card me exit wali ---- */
+const SHOTS='tx_shots';
+const shotList=()=>get(SHOTS,[]);
+const shotDB=new Promise((ok,no)=>{const r=indexedDB.open('edge-trade-shots',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+shotDB.catch(()=>{});
+const shotIO=async(mode,fn)=>{const d=await shotDB;return new Promise((ok,no)=>{const t=d.transaction('s',mode),r=fn(t.objectStore('s'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)})};
+const shotSave=(key,patch)=>put(SHOTS,shotList().map(r=>r.key===key?{...r,...patch}:r));
+const WHY={sl:'STOPLOSS hit',tp:'TARGET hit',man:'Manual close',liq:'Liquidation',other:'Close'};
+const dt=v=>new Date(v).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const span=v=>{const s=Math.max(0,Math.round(v/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+'h ':'')+(h||m?m+'m ':'')+s%60+'s'};
+
+/* fills yaad rakho, taaki Delta ke last 50 se bahar gayi entry bhi mile */
+function keepFills(list,s){
+ const k='tx_fills_'+s,all=new Map(get(k,[]).map(f=>[f.id,f]));
+ for(const f of list){const id=f.id??[f.order_id,f.created_at,f.size].join();all.set(id,{id,order_id:f.order_id,product_symbol:f.product_symbol,side:f.side,size:f.size,price:f.price,commission:f.commission,created_at:f.created_at})}
+ const out=[...all.values()].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).slice(-400);
+ put(k,out);return out;
+}
+function shotSync(s){
+ const all=keepFills(fills,s),since=get('tx_since_'+s,null);
+ /* pehli baar: purani trades ki photo nahi banani */
+ if(since===null){put('tx_since_'+s,all.length?+new Date(all.at(-1).created_at):0);return}
+ const recs=shotList(),l=links();
+ for(const sym of new Set(all.map(f=>f.product_symbol))){
+  const pr=prods[sym];if(!pr)continue;
+  const list=trades(sym,all);
+  for(const t of list){
+   const key=[s,sym,t.id].join(':');let r=recs.find(x=>x.key===key);
+   if(!r){
+    if(t.at0<=since||get('tx_gone',[]).includes(key))continue;
+    r={key,slot:s,sym,id:t.id,tf:q('tf').value,entryAt:t.at0,shot:'',stops:{}};recs.unshift(r);
+   }
+   if(r.exitAt&&r.shot==='closed')continue;
+   Object.assign(r,{d:t.d,lots:t.size,entry:t.price,cv:+pr.contract_value});
+   if(t.n>0){
+    /* khuli trade: SL/Target aur unke order id yaad rakho */
+    const first=list.find(x=>x.n>0&&x.d===t.d)?.id===t.id;
+    for(const o of ords){
+     if(o.product_id!==pr.id||!o.stop_order_type||o.side!==(t.d>0?'sell':'buy'))continue;
+     if(l[o.id]?l[o.id]!==t.id:!first)continue;
+     const type=o.stop_order_type===TYPE.s?'sl':'tp';r[type]=+o.stop_price;r.stops[o.id]=type;
+    }
+   }else Object.assign(r,{exitAt:t.xAt,exit:t.xv/t.xq,exitOrder:String(t.xOrder),pnl:(t.xv/t.xq-t.price)*t.d*t.size*pr.contract_value-t.fee,fee:t.fee});
+  }
+ }
+ put(SHOTS,recs.slice(0,100));
+ paintShots();shotRun();
+}
+async function exitReason(r){
+ if(r.stops[r.exitOrder])return r.stops[r.exitOrder];
+ try{
+  const o=(await call('GET','/v2/orders/history','?page_size=50')).result.find(x=>String(x.id)===r.exitOrder);
+  if(o){const t=o.stop_order_type;return t===TYPE.s?'sl':t===TYPE.t?'tp':/liquidat/i.test(JSON.stringify(o.meta_data||{}))?'liq':'man'}
+ }catch(e){}
+ const near=v=>v&&Math.abs(r.exit-v)/v<.0008;
+ return near(r.sl)?'sl':near(r.tp)?'tp':'other';
+}
+/* us time ke candle alag se laake, chhupe hue chart par banake photo */
+async function makeShot(r){
+ const names=Object.keys(SEC),end=r.exitAt||Date.now();
+ let i=Math.max(0,names.indexOf(r.tf));
+ while(i<names.length-1&&(end-r.entryAt)/1000/SEC[names[i]]>600)i++;
+ const tf=names[i],sec=SEC[tf],bar=ms=>Math.floor(ms/1000/sec)*sec+IST;
+ const res=await call('GET','/v2/history/candles',`?resolution=${tf}&symbol=${r.sym}&start=${Math.floor(r.entryAt/1000)-150*sec}&end=${Math.floor(end/1000)+sec}`);
+ const d=res.result.map(x=>({time:x.time+IST,open:+x.open,high:+x.high,low:+x.low,close:+x.close,vol:+x.volume||0})).sort((a,b)=>a.time-b.time);
+ const idx=t=>{let n=d.findIndex(c=>c.time>t);return Math.max(0,(n<0?d.length:n)-1)};
+ const a=idx(bar(r.entryAt)),b=r.exitAt?idx(bar(r.exitAt)):null;
+ /* abhi wali candle aane tak ruko */
+ if(!d.length||d[a].time!==bar(r.entryAt)&&Date.now()-r.entryAt<60000)throw Error('candle abhi nahi aayi');
+ const W=1280,H=720,TOP=150,el=document.createElement('div');
+ el.style.cssText=`position:fixed;left:-9999px;top:0;width:${W}px;height:${H}px`;document.body.append(el);
+ const ch=LightweightCharts.createChart(el,{width:W,height:H,layout:{background:{color:'#000000'},textColor:'#c3cad8',fontSize:15},grid:{vertLines:{color:'#151515'},horzLines:{color:'#151515'}},timeScale:{timeVisible:true}});
+ try{
+  const prec=(String(prods[r.sym]?.tick_size??'0.01').split('.')[1]||'').length,px=v=>(+v).toFixed(prec);
+  const levels=[r.entry,r.exit,r.sl,r.tp].filter(Boolean);
+  const cs=ch.addCandlestickSeries({priceFormat:{type:'price',precision:prec,minMove:10**-prec},priceLineVisible:false,lastValueVisible:false,autoscaleInfoProvider:o=>{const x=o();if(x){x.priceRange.minValue=Math.min(x.priceRange.minValue,...levels);x.priceRange.maxValue=Math.max(x.priceRange.maxValue,...levels)}return x}});
+  cs.setData(d);
+  ch.priceScale('right').applyOptions({scaleMargins:{top:.08,bottom:.23}});
+  for(const [len,color] of [[9,'#3b82f6'],[15,'#f97316']]){const v=ema(d,len);ch.addLineSeries({...flat,color,lineWidth:2}).setData(d.map((c,n)=>({time:c.time,value:v[n]})))}
+  volume(ch).setData(d.map(vbar));
+  const line=(price,color,title,lineStyle)=>price&&cs.createPriceLine({price,color,title,lineStyle,lineWidth:2});
+  line(r.entry,'#3b82f6','ENTRY',0);line(r.sl,'#ef4444','SL',2);line(r.tp,'#22c55e','TARGET',2);line(r.exit,'#facc15','EXIT',0);
+  const buy=r.d>0,marks=[{time:d[a].time,position:buy?'belowBar':'aboveBar',color:'#60a5fa',shape:buy?'arrowUp':'arrowDown',size:2,text:`ENTRY ${buy?'BUY':'SELL'} ${px(r.entry)}`}];
+  if(b!==null)marks.push({time:d[b].time,position:buy?'aboveBar':'belowBar',color:'#facc15',shape:buy?'arrowDown':'arrowUp',size:2,text:`EXIT ${px(r.exit)}`});
+  cs.setMarkers(marks);
+  const last=b??d.length-1,from=Math.min(a-30,last-70);
+  ch.timeScale().setVisibleLogicalRange({from,to:last+8});
+  const shot=ch.takeScreenshot();
+  const o=document.createElement('canvas');o.width=W;o.height=H+TOP;const g=o.getContext('2d');
+  g.fillStyle='#000';g.fillRect(0,0,o.width,o.height);g.drawImage(shot,0,TOP,W,H);
+  const ts=ch.timeScale(),plotW=ts.width(),plotH=H-ts.height();
+  g.save();g.beginPath();g.rect(0,TOP,plotW,plotH);g.clip();g.translate(0,TOP);
+  shotDrawings(g,r.sym,d,sec,ts,cs,plotW);
+  /* entry aur exit wali candle par patti */
+  for(const [n,color] of [[a,'#3b82f6'],[b,'#facc15']]){if(n===null)continue;const x=ts.logicalToCoordinate(n),w=ts.logicalToCoordinate(1)-ts.logicalToCoordinate(0);g.fillStyle=color+'30';g.fillRect(x-w/2-2,0,w+4,plotH)}
+  g.restore();
+  const text=(t,x,y,color='#dde4f0',size=24,bold='')=>{g.fillStyle=color;g.font=`${bold} ${size}px system-ui,sans-serif`;g.fillText(t,x,y,g.textAlign==='right'?420:W-x-16)};
+  text(`${r.slot==='dt_demo'?'DEMO':'REAL'} · ${r.sym} · ${buy?'BUY (Long)':'SELL (Short)'} · ${r.lots} lot · ${tf}`,16,36,buy?'#22c55e':'#ef4444',28,'bold');
+  text(`Entry: ${dt(r.entryAt)}  @ ${px(r.entry)}`,16,70,'#93c5fd');
+  text(r.exitAt?`Exit:  ${dt(r.exitAt)}  @ ${px(r.exit)}  · ${WHY[r.why]}`:'Exit:  trade abhi khuli hai',16,102,'#fde68a');
+  text(`SL: ${r.sl?px(r.sl):'—'}   Target: ${r.tp?px(r.tp):'—'}`+(r.exitAt?`   Samay: ${span(r.exitAt-r.entryAt)}`:''),16,134);
+  if(r.exitAt){g.textAlign='right';text(`${r.pnl<0?'LOSS −':'PROFIT +'}$${Math.abs(r.pnl).toFixed(2)} (₹${Math.abs(r.pnl*INR).toFixed(0)})`,W-16,36,r.pnl<0?'#ef4444':'#22c55e',30,'bold');text(`fee $${r.fee.toFixed(2)} kaatkar`,W-16,66,'#8592aa',18)}
+  return await new Promise((ok,no)=>o.toBlob(x=>x?ok(x):no(Error('photo nahi bani')),'image/jpeg',.9));
+ }finally{ch.remove();el.remove()}
+}
+/* trade chart aur main chart ki drawings bhi photo me */
+function shotDrawings(g,sym,d,sec,ts,cs,W){
+ if(!d.length)return;
+ const base=s=>String(s).replace(/USDT?$/,''),main=get('draw',{});
+ const list=[...(get('txdraw',{})[sym]||[]),...Object.keys(main).filter(k=>base(k)===base(sym)).flatMap(k=>main[k])].filter(o=>o&&!o.hide);
+ const a0=ts.logicalToCoordinate(0),w=ts.logicalToCoordinate(1)-a0,n=d.length-1;
+ const lg=t=>{if(t<=d[0].time)return(t-d[0].time)/sec;if(t>=d[n].time)return n+(t-d[n].time)/sec;let l=0,h=n;while(h-l>1){const m=(l+h)>>1;d[m].time<=t?l=m:h=m}return l+(t-d[l].time)/(d[h].time-d[l].time)};
+ const xy=(t,p)=>({x:a0+lg(t)*w,y:cs.priceToCoordinate(p)});
+ const ln=(a,b)=>{g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()};
+ g.strokeStyle='#38bdf8';g.lineWidth=2;g.fillStyle='#38bdf825';
+ for(const o of list){
+  const a=xy(o.a.t,o.a.p),b=xy((o.b||o.a).t,(o.b||o.a).p);
+  if(o.k==='hl')ln({x:0,y:a.y},{x:W,y:a.y});
+  else if(o.k==='rc'||o.k==='pr'){g.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);g.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y)}
+  else{ln(a,b);if(o.k==='ch')ln(xy(o.a.t,o.a.p+o.off),xy(o.b.t,o.b.p+o.off))}
+ }
+}
+let shooting=false;
+async function shotRun(){
+ if(shooting)return;shooting=true;
+ try{
+  for(const key of shotList().map(r=>r.key)){
+   let r=shotList().find(x=>x.key===key);
+   if(!r||r.slot!==slot()||!prods[r.sym])continue;
+   const want=r.exitAt?'closed':'open',sig=[r.sl,r.tp,r.lots].join();
+   /* entry photo: SL/Target pehle minute me lage to ek baar nayi */
+   if(r.shot===want&&!(want==='open'&&r.sig!==sig&&Date.now()-r.made<60000))continue;
+   try{
+    if(r.exitAt&&!r.why){r.why=await exitReason(r);shotSave(key,{why:r.why})}
+    const blob=await makeShot(r);
+    if(r.slot!==slot())break;
+    await shotIO('readwrite',s=>s.put(blob,key));
+    shotSave(key,{shot:want,sig,made:r.made&&want==='open'?r.made:Date.now()});
+    paintShots();
+   }catch(e){q('msg').textContent='⚠️ Screenshot nahi bana, dobara koshish hogi: '+e.message}
+  }
+ }finally{shooting=false}
+}
+const shotUrls={};
+let shotSig='';
+async function paintShots(){
+ const box=q('shots'),list=shotList().filter(r=>r.slot===slot()).sort((a,b)=>b.entryAt-a.entryAt);
+ const sig=slot()+JSON.stringify(list.map(r=>[r.key,r.shot,r.made,r.exitAt,r.lots]));
+ if(sig===shotSig)return;shotSig=sig;
+ const h=document.createElement('h3');h.textContent=`📸 Trade Screenshot (${list.length})`;
+ const cards=list.map(r=>{
+  const c=document.createElement('article');c.className=r.exitAt?(r.pnl<0?'l':'w'):'o';
+  const t=document.createElement('p');
+  t.innerHTML=`<b>${r.sym} ${r.d>0?'Long':'Short'} ${r.lots} lot</b><br>Entry: ${dt(r.entryAt)}<br>`+(r.exitAt?`Exit: ${dt(r.exitAt)}<br>${WHY[r.why]||'Close'} · ${money(r.pnl)}`:'🟡 Trade khuli hai');
+  const img=new Image();img.alt='Trade chart screenshot';
+  const row=document.createElement('div'),dl=document.createElement('a'),rm=document.createElement('button');
+  dl.textContent='⬇️ Download';dl.download=`trade-${r.sym}-${r.entryAt}.jpg`;rm.textContent='🗑';rm.setAttribute('aria-label','Screenshot hatao');
+  rm.onclick=()=>{if(!rm.dataset.ok){rm.dataset.ok=1;rm.textContent='Pakka?';return}put('tx_gone',[...get('tx_gone',[]),r.key].slice(-200));put(SHOTS,shotList().filter(x=>x.key!==r.key));shotIO('readwrite',s=>s.delete(r.key)).catch(()=>{});paintShots()};
+  row.append(dl,rm);c.append(img,t,row);
+  if(!r.shot){img.hidden=true;t.insertAdjacentHTML('beforeend','<br>Photo ban rahi hai…')}
+  else shotIO('readonly',s=>s.get(r.key)).then(blob=>{
+   if(!blob)return;
+   const v=r.shot+r.made;
+   if(shotUrls[r.key]?.v!==v){if(shotUrls[r.key])URL.revokeObjectURL(shotUrls[r.key].u);shotUrls[r.key]={v,u:URL.createObjectURL(blob)}}
+   const u=shotUrls[r.key].u;img.src=u;dl.href=u;
+   img.onclick=()=>openView({trade:true,msg:`${r.sym} ${r.d>0?'Long':'Short'} · ${dt(r.entryAt)}`},u);
+  }).catch(()=>{});
+  return c;
+ });
+ const empty=document.createElement('small');empty.textContent='Nayi trade lagte hi yahan photo aayegi.';
+ box.replaceChildren(h,...(cards.length?cards:[empty]));
 }
 const panel=document.getElementById('tx');
 q('open').onclick=()=>{
@@ -2660,6 +2772,17 @@ document.getElementById('tx-demo').closest('.r').append(document.getElementById(
 #tx-hist p{margin:3px 0;font-size:11px}
 #tx-hist p b{font-size:11px}
 @media(min-width:800px){#tx .g{grid-template-columns:165px minmax(0,1fr)}}
+</style>
+<style>
+/* Trade Screenshot column */
+#tx-shots h3{font-size:12px;margin:6px 0}
+#tx-shots article{border:1px solid #222d42;border-left:4px solid #facc15;border-radius:8px;padding:4px;margin-bottom:6px;font-size:10px}
+#tx-shots article.w{border-left-color:#22c55e}#tx-shots article.l{border-left-color:#ef4444}
+#tx-shots img{display:block;width:100%;border-radius:4px;cursor:pointer}
+#tx-shots p{margin:4px 0;line-height:1.4}#tx-shots p b{font-size:11px}
+#tx-shots article div{display:flex;justify-content:space-between;align-items:center}
+#tx-shots a{color:#60a5fa;padding:6px 0}#tx #tx-shots button{padding:4px 10px}
+@media(min-width:800px){#tx .g{grid-template-columns:165px minmax(0,1fr) 230px}#tx-shots{grid-column:3;grid-row:1;max-height:calc(100dvh - 70px);overflow:auto}}
 </style>
 </body>
 </html>
